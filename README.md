@@ -13,7 +13,7 @@ Painel de estudos para o **Vestibular** e a **Transferência Facultativa** da UF
 - **Faculdade.** Trabalhos e provas com prazo: as manhãs se organizam sozinhas até a entrega.
 - **Obras literárias** da edição, com metas de leitura, análise e questões.
 - **Vestibular ou transferência.** No primeiro acesso, você escolhe a prova, o curso que quer na UFU e, se estiver cursando, o curso atual. No vestibular, a lista tem os 46 cursos do Quadro de Pesos 2027-2, com o campus. Na transferência, o app confere a afinidade nas tabelas do último edital (Quadro 1 e Anexo II do Edital DIRPS nº 40/2025): diz se você pode concorrer ao curso escolhido e, se não puder, quais cursos aceitam o seu.
-- **Temas e fundos.** Automático, Claro, Escuro e Flor, e nove fundos animados em pixel desenhados pelo próprio código, sem imagens.
+- **Temas e fundos.** Automático, Claro, Escuro e Flor, e nove fundos desenhados pelo próprio código, sem imagens, em dois estilos: Pixel ou ASCII (caracteres). O fundo vem parado, para não distrair do estudo; quem gosta liga o movimento no interruptor "Fundo em movimento", em **Ajustes > Aparência**.
 - **Coluna lateral recolhível.** Deixa só os ícones, com animação suave, e o app lembra a escolha.
 - **Backup** em um arquivo `.json` e um resumo do plano para colar em qualquer chat de IA, se quiser uma segunda opinião.
 
@@ -70,6 +70,7 @@ js/perfil.js          primeiro acesso, prova e curso, afinidade da transferênci
 js/temas.js           temas e fundos animados (canvas)
 js/lateral.js         coluna lateral recolhível
 testes/               testes do planejador e das telas
+LICENSE               licença do código (MIT)
 ```
 
 ## Testes
@@ -84,7 +85,7 @@ Simula semanas de uso nas duas edições e confere que os planos são gerados se
 node testes/telas.test.js
 ```
 
-Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, e mede a coluna lateral quadro a quadro ao recolher e abrir. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
+Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII). Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
 
 ## Avisos
 
@@ -92,6 +93,10 @@ Abre o app num navegador sem janela, passa por todas as telas e pelos dois camin
 - A lista de cursos e as áreas aceitas na transferência são as do edital de 2025-2, o último publicado. O edital de 2027 pode mudar a lista: confira antes de se inscrever.
 - Para um curso que não está na lista, escolha "Outro curso" e informe os pesos em **Ajustes > Pesos**.
 
-## Créditos
+## Licença e créditos
 
-Feito por Lucas Rocha Rodrigues. As fontes Fraunces e Nunito vêm embutidas em `css/fontes.css`, sob a licença SIL Open Font License 1.1.
+Feito por Lucas Rocha Rodrigues. © 2026 Lucas Rocha Rodrigues.
+
+O código está sob a [licença MIT](LICENSE): qualquer pessoa pode usar, copiar, modificar e distribuir, desde que mantenha o aviso de direitos autorais e o texto da licença em todas as cópias.
+
+As fontes Fraunces e Nunito, embutidas em `css/fontes.css`, não fazem parte dessa licença: continuam sob a SIL Open Font License 1.1, dos autores delas.
