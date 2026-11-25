@@ -152,6 +152,45 @@
 .tema-op .amostra i { display: block; }
 .tema-op canvas { width: 100%; height: 64px; border-radius: calc(var(--raio) - 4px); display: block; background: #222; }
 .tema-op small { font-weight: 600; color: var(--ameixa-2); font-size: 11.5px; }
+/* título com um controle à direita (interruptor do movimento, estilo do fundo) */
+.aparencia-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.aparencia-topo h2 { margin: 0; }
+.aparencia-topo.fundo-topo { margin: 16px 0 8px; }
+.aparencia-topo h3 { margin: 0; }
+/* interruptor */
+.chave {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 14px 6px 8px;
+  border: 1.5px solid var(--linha); border-radius: 999px; background: var(--branco);
+  font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ameixa); cursor: pointer;
+}
+.chave:hover:not(:disabled) { border-color: var(--rosa-300); }
+/* "Ligado" e "Desligado" ocupam o mesmo lugar: o botão não muda de largura */
+.chave .estado { display: grid; font-size: inherit; line-height: inherit; font-weight: 700; color: var(--ameixa-2); text-align: left; }
+.chave .estado span { grid-area: 1 / 1; }
+.chave[aria-checked="true"] .estado { color: var(--rosa-500); }
+.chave[aria-checked="true"] .estado [data-se="false"], .chave[aria-checked="false"] .estado [data-se="true"] { visibility: hidden; }
+.chave .trilho {
+  position: relative; flex: none; width: 36px; height: 22px; border-radius: 999px;
+  border: 1.5px solid var(--ameixa-2); transition: background-color .18s ease, border-color .18s ease;
+}
+.chave .trilho::after {
+  content: ''; position: absolute; top: 2.5px; left: 2.5px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--ameixa-2); transition: transform .18s ease, background-color .18s ease;
+}
+.chave[aria-checked="true"] .trilho { background: var(--rosa-500); border-color: var(--rosa-500); }
+.chave[aria-checked="true"] .trilho::after { transform: translateX(14px); background: var(--sobre-acento); }
+.chave:disabled { cursor: not-allowed; opacity: .6; }
+/* botões lado a lado, um escolhido */
+.segmentos { display: inline-flex; padding: 3px; gap: 2px; border: 1.5px solid var(--linha); border-radius: 999px; background: var(--branco); }
+.segmentos button {
+  border: 0; border-radius: 999px; background: none; padding: 5px 14px; min-height: 30px;
+  font: inherit; font-size: 13px; font-weight: 700; color: var(--ameixa-2); cursor: pointer;
+}
+.segmentos button:hover { color: var(--ameixa); }
+.segmentos button[aria-pressed="true"] { background: var(--rosa-500); color: var(--sobre-acento); }
+@media (prefers-reduced-motion: reduce) {
+  .chave .trilho, .chave .trilho::after { transition: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   #fundoCena { opacity: .9; }

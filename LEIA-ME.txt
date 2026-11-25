@@ -84,10 +84,13 @@ ser mudado depois em Ajustes > Prova e curso.
 TEMAS E FUNDOS
 --------------
 Em Ajustes > Aparência: tema Automático (segue o claro/escuro do
-sistema), Claro, Escuro ou Flor (rosa e branco), e um fundo animado em
-pixels (Pontos, Lago, Céu, Noite, Pôr do sol, Águas-vivas, Vaga-lumes,
-Peixes ou Teclas). Se o computador ficar lento, desmarque "Animar o
-fundo": a cena fica parada.
+sistema), Claro, Escuro ou Flor (rosa e branco), e um fundo (Pontos,
+Lago, Céu, Noite, Pôr do sol, Águas-vivas, Vaga-lumes, Peixes ou
+Teclas) em dois estilos: Pixel ou ASCII (feito de caracteres).
+O fundo vem parado, para não distrair do estudo. Para ele se mexer,
+ligue o interruptor "Fundo em movimento", no alto do cartão Aparência.
+Se o computador ficar lento, é só desligar de novo. Se o sistema pedir
+menos movimento (acessibilidade do Windows), o fundo fica sempre parado.
 
 
 EDIÇÕES (UMA POR PROVA)
@@ -171,6 +174,8 @@ js/lateral.js           coluna lateral: recolher e abrir
 img/flor.ico            ícone do atalho
 ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
 testes/                 testes do planejador (node) e das telas (Playwright)
+LICENSE                 licença do código (MIT), em nome de Lucas Rocha
+                        Rodrigues; as fontes seguem a licença delas
 
 Para mudar algo no código: edite os arquivos num editor de texto (por
 exemplo, o VS Code) e recarregue o app com Ctrl+R. Nada precisa ser

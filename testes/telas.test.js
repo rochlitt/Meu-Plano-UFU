@@ -3,7 +3,9 @@
    Abre o app em várias situações (primeiro acesso, dados da versão 1.x,
    tema escuro com fundo e edição de transferência), passa por todas as telas
    e falha se aparecer algum erro no console ou a mensagem "Algo deu errado".
-   Também mede a coluna lateral quadro a quadro ao recolher e abrir. */
+   Também mede a coluna lateral quadro a quadro ao recolher e abrir e
+   confere o fundo: parado por padrão, o interruptor de movimento e o
+   estilo ASCII. */
 'use strict';
 var path = require('path'), fs = require('fs');
 var chromium = require('playwright').chromium;
@@ -131,6 +133,57 @@ async function colunaLateral(browser) {
   return erros;
 }
 
+// fundo: parado por padrão, interruptor de movimento e estilo ASCII
+async function fundo(browser) {
+  var ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  var p = await ctx.newPage(), erros = [];
+  p.on('pageerror', function (e) { erros.push(e.message); });
+  await p.goto(url); await p.waitForTimeout(200);
+  // dados antigos, de quando o fundo animava por padrão (sem App.st, o app não grava por cima ao sair)
+  await p.evaluate(function (txt) { localStorage.setItem('meuPlanoUFU.v1', txt); App.st = null; }, JSON.stringify((function () { var s = estadoLegado(); s.config.tema = 'escuro'; s.config.fundo = 'aguas-vivas'; s.config.animarFundo = true; return s; })()));
+  await p.reload(); await p.waitForTimeout(300);
+  await p.evaluate(function () { location.hash = '#/ajustes'; }); await p.waitForTimeout(300);
+  var marca = function () {
+    return p.evaluate(function () {
+      var c = document.getElementById('fundoCena'); if (!c) return -1;
+      var d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, h = 0;
+      for (var i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) >>> 0;
+      return h;
+    });
+  };
+  var cfg = function () { return p.evaluate(function () { return { mov: App.st.config.fundoMovimento, est: App.st.config.fundoEstilo, antigo: 'animarFundo' in App.st.config }; }); };
+  var c = await cfg();
+  if (c.mov !== false || c.antigo) erros.push('o movimento não começou desligado: ' + JSON.stringify(c));
+  var a = await marca(); await p.waitForTimeout(600);
+  if (a === -1) erros.push('o fundo não foi desenhado');
+  else if (a !== await marca()) erros.push('o fundo se mexe com o movimento desligado');
+  if (await p.getAttribute('#chaveMovimento', 'aria-checked') !== 'false') erros.push('interruptor não mostra "desligado"');
+  // liga
+  await p.click('#chaveMovimento');
+  a = await marca(); await p.waitForTimeout(600);
+  if (a === await marca()) erros.push('o fundo não se mexe com o movimento ligado');
+  if (!(await cfg()).mov) erros.push('movimento ligado não foi salvo');
+  if (await p.getAttribute('#chaveMovimento', 'aria-checked') !== 'true') erros.push('interruptor não mostra "ligado"');
+  // desliga pelo teclado
+  await p.focus('#chaveMovimento'); await p.keyboard.press('Space'); await p.waitForTimeout(100);
+  a = await marca(); await p.waitForTimeout(600);
+  if (a !== await marca()) erros.push('o fundo continua se mexendo depois de desligar');
+  // estilo ASCII: muda o fundo e as miniaturas, sem redesenhar Ajustes
+  await p.fill('#aNome', 'não salvo');
+  var antes = await marca(), previa = await p.evaluate(function () { return document.querySelector('canvas[data-previa="peixes"]').toDataURL(); });
+  await p.click('[data-acao="estilo-fundo"][data-v="ascii"]'); await p.waitForTimeout(100);
+  if ((await cfg()).est !== 'ascii') erros.push('estilo ASCII não foi salvo');
+  if (antes === await marca()) erros.push('o fundo não mudou para ASCII');
+  if (previa === await p.evaluate(function () { return document.querySelector('canvas[data-previa="peixes"]').toDataURL(); })) erros.push('as miniaturas não mudaram para ASCII');
+  if (await p.inputValue('#aNome') !== 'não salvo') erros.push('trocar o estilo apagou o que estava sendo digitado em Ajustes');
+  // a escolha continua depois de abrir de novo
+  await p.reload(); await p.waitForTimeout(400);
+  c = await cfg();
+  if (c.est !== 'ascii' || c.mov !== false) erros.push('escolhas do fundo não ficaram salvas: ' + JSON.stringify(c));
+  await ctx.close();
+  return erros;
+}
+
 (async function () {
   if (capturas) fs.mkdirSync(capturas, { recursive: true });
   var browser = await chromium.launch();
@@ -161,6 +214,9 @@ async function colunaLateral(browser) {
   var e3 = await colunaLateral(browser);
   console.log('coluna lateral (recolher e abrir): ' + (e3.length ? 'ERROS\n  ' + e3.slice(0, 10).join('\n  ') : 'ok'));
   falhas += e3.length;
+  var e4 = await fundo(browser);
+  console.log('fundo (parado por padrão, movimento e ASCII): ' + (e4.length ? 'ERROS\n  ' + e4.join('\n  ') : 'ok'));
+  falhas += e4.length;
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
   console.log('TODAS AS TELAS OK');

@@ -1,10 +1,13 @@
 /* =====================================================================
    Meu Plano UFU — temas e fundos animados
    Temas: Automático (segue o sistema), Claro, Escuro e Flor.
-   Fundos: cenas em pixel desenhadas num <canvas> atrás do conteúdo, como
-   teclas acesas numa grade. Tudo é gerado por código: sem imagens, sem
-   internet. A animação pausa com a janela escondida e respeita a opção
-   do sistema de reduzir movimento.
+   Fundos: cenas desenhadas num <canvas> atrás do conteúdo, numa grade de
+   células acesas. Dois estilos: Pixel (cada célula é uma tecla) e ASCII
+   (cada célula é um caractere, mais denso quanto mais acesa). Tudo é
+   gerado por código: sem imagens, sem internet.
+   Movimento: desligado por padrão, para não distrair o estudo; liga no
+   interruptor de Ajustes > Aparência. Pausa com a janela escondida e
+   respeita a opção do sistema de reduzir movimento.
    ===================================================================== */
 (function () {
   'use strict';
@@ -260,13 +263,17 @@
 
   /* ============================ desenho ============================== */
   var grades = {};
-  function desenhar(canvas, cena, t, cel) {
+  // do mais apagado ao mais aceso
+  var RAMPA = '.:-=+*#%@';
+  var LETRA = 'ui-monospace, Consolas, "Cascadia Mono", "Courier New", monospace';
+  function desenhar(canvas, cena, t, cel, estilo) {
     var ctx = canvas.getContext('2d'), W = canvas.width, H = canvas.height;
     var cols = Math.ceil(W / cel), rows = Math.ceil(H / cel), k = cols + 'x' + rows;
     var g = grades[k] || (grades[k] = new Grade(cols, rows));
     g.a.fill(0);
     cena.fundo(ctx, W, H);
     cena.quadro(g, t);
+    if (estilo === 'ascii') { desenharLetras(ctx, g, cel); return; }
     var ponto = cena.forma === 'ponto', tam = Math.max(1, Math.round(cel * 0.18)), gap = Math.max(1, Math.round(cel * 0.1));
     for (var i = 0; i < g.a.length; i++) {
       var a = g.a[i]; if (a < 0.03) continue;
@@ -281,9 +288,25 @@
       }
     }
   }
+  // estilo ASCII: um caractere por célula, na cor dela
+  function desenharLetras(ctx, g, cel) {
+    var cols = g.cols, meio = cel / 2, ultimaCor = '';
+    ctx.font = '700 ' + Math.round(cel * 1.05) + 'px ' + LETRA;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (var i = 0; i < g.a.length; i++) {
+      var a = g.a[i]; if (a < 0.05) continue;
+      var cor = 'rgba(' + g.r[i] + ',' + g.g[i] + ',' + g.b[i] + ',' + (0.35 + 0.65 * a).toFixed(2) + ')';
+      if (cor !== ultimaCor) { ctx.fillStyle = cor; ultimaCor = cor; }
+      ctx.fillText(RAMPA[Math.min(RAMPA.length - 1, Math.floor(a * RAMPA.length))], (i % cols) * cel + meio, Math.floor(i / cols) * cel + meio);
+    }
+  }
   App.desenharCena = desenhar;
 
   var tela = null, raf = null, ultimo = 0, cenaId = 'nenhum', inicio = performance.now();
+  // parado, a cena mostra o instante tParado; ao ligar o movimento, ela continua dali
+  var tParado = 3;
+  function emMovimento() { return !semMovimento && cfg().fundoMovimento === true; }
+  function estilo() { return cfg().fundoEstilo === 'ascii' ? 'ascii' : 'pixel'; }
   function dpr() { return Math.min(window.devicePixelRatio || 1, 2); }
   function ajustarTela() {
     if (!tela) return;
@@ -293,15 +316,15 @@
   }
   function quadro(forcar) {
     var cena = CENAS[cenaId]; if (!tela || !cena) return;
-    var t = (semMovimento || cfg().animarFundo === false) ? 3 : (performance.now() - inicio) / 1000;
-    if (forcar || !(semMovimento || cfg().animarFundo === false)) desenhar(tela, cena, t, Math.round(12 * dpr()));
+    var mov = emMovimento(), t = mov ? (performance.now() - inicio) / 1000 : tParado;
+    if (forcar || mov) desenhar(tela, cena, t, Math.round(12 * dpr()), estilo());
   }
   function laco(ts) {
     raf = null;
     if (document.hidden || cenaId === 'nenhum') return;
     // cenas lentas: 12 quadros por segundo bastam e poupam o processador
     if (ts - ultimo > 1000 / 12) { ultimo = ts; quadro(); }
-    if (!(semMovimento || cfg().animarFundo === false)) raf = requestAnimationFrame(laco);
+    if (emMovimento()) raf = requestAnimationFrame(laco);
   }
   function iniciarFundo(id) {
     var root = document.documentElement;
@@ -342,19 +365,29 @@
   if (mq.addEventListener) mq.addEventListener('change', function () { if ((cfg().tema || 'auto') === 'auto') { App.aplicarTema(); App.render(); } });
 
   /* ===================== escolha em Ajustes ========================== */
+  function htmlChaveMovimento() {
+    var lig = emMovimento();
+    return '<button type="button" class="chave" role="switch" id="chaveMovimento" data-acao="mover-fundo" aria-checked="' + lig + '"' + (semMovimento ? ' disabled' : '') +
+      ' title="' + (semMovimento ? 'O sistema pede menos movimento: o fundo fica parado.' : 'O fundo escolhido se mexe devagar. Desligado, ele fica parado.') + '">' +
+      '<span class="trilho" aria-hidden="true"></span><span>Fundo em movimento</span><b class="estado"><span data-se="true">Ligado</span><span data-se="false">Desligado</span></b></button>';
+  }
   App.cartaoAparencia = function () {
-    var c = cfg(), tema = c.tema || 'auto', fundo = c.fundo || 'nenhum';
-    var h = '<div class="cartao secao"><h2>Aparência</h2><p class="pequeno muted">Muda na hora e fica salvo. O fundo aparece atrás do conteúdo, em todas as telas.</p>' +
+    var c = cfg(), tema = c.tema || 'auto', fundo = c.fundo || 'nenhum', est = estilo();
+    var h = '<div class="cartao secao"><div class="aparencia-topo"><h2>Aparência</h2>' + htmlChaveMovimento() + '</div>' +
+      '<p class="pequeno muted">Muda na hora e fica salvo. O fundo aparece atrás do conteúdo, em todas as telas, e fica parado ' +
+      (semMovimento ? '(o sistema pede menos movimento).' : 'enquanto o movimento estiver desligado.') + '</p>' +
       '<h3 style="margin:10px 0 8px">Tema</h3><div class="temas" role="group" aria-label="Tema">' +
       TEMAS.map(function (x) {
         return '<button type="button" class="tema-op" data-acao="escolher-tema" data-v="' + x.id + '" aria-pressed="' + (tema === x.id) + '"><span class="amostra"><i style="background:' + x.amostra[0] + '"></i><i style="background:' + x.amostra[1] + '"></i></span>' + esc(x.nome) + '<small>' + esc(x.desc) + '</small></button>';
       }).join('') + '</div>' +
-      '<h3 style="margin:16px 0 8px">Fundo</h3><div class="temas" role="group" aria-label="Fundo">' +
+      '<div class="aparencia-topo fundo-topo"><h3>Fundo</h3><div class="segmentos" role="group" aria-label="Estilo do fundo">' +
+      [['pixel', 'Pixel'], ['ascii', 'ASCII']].map(function (e) {
+        return '<button type="button" data-acao="estilo-fundo" data-v="' + e[0] + '" aria-pressed="' + (est === e[0]) + '">' + e[1] + '</button>';
+      }).join('') + '</div></div><div class="temas" role="group" aria-label="Fundo">' +
       ORDEM_CENAS.map(function (id) {
         var n = id === 'nenhum' ? 'Nenhum' : CENAS[id].nome;
         return '<button type="button" class="tema-op" data-acao="escolher-fundo" data-v="' + id + '" aria-pressed="' + (fundo === id) + '"><canvas data-previa="' + id + '" width="236" height="128" aria-hidden="true"></canvas>' + esc(n) + '</button>';
-      }).join('') + '</div>' +
-      '<label class="check" style="margin-top:12px"><input type="checkbox" id="aAnimar" data-campo="animar-fundo"' + (c.animarFundo === false ? '' : ' checked') + '> Animar o fundo' + (semMovimento ? ' (o sistema pede movimento reduzido: o fundo fica parado)' : '') + '</label></div>';
+      }).join('') + '</div></div>';
     return h;
   };
   App.desenharPrevias = function () {
@@ -365,11 +398,32 @@
         ctx.fillRect(0, 0, cv.width, cv.height);
         return;
       }
-      desenhar(cv, CENAS[id], 3, 8);
+      // no ASCII a célula é maior, para os caracteres aparecerem na miniatura
+      desenhar(cv, CENAS[id], 3, estilo() === 'ascii' ? 10 : 8, estilo());
     });
   };
   function salvarAparencia() { App.salvar(true); App.aplicarTema(); App.render(); }
   A['escolher-tema'] = function (el) { cfg().tema = el.getAttribute('data-v'); salvarAparencia(); };
   A['escolher-fundo'] = function (el) { cfg().fundo = el.getAttribute('data-v'); salvarAparencia(); };
-  App.campos['animar-fundo'] = function (el) { cfg().animarFundo = el.checked; inicio = performance.now(); iniciarFundo(cfg().fundo || 'nenhum'); App.salvar(true); };
+  // os dois mudam só o que é deles, sem redesenhar Ajustes (o que foi digitado e não salvo continua)
+  A['mover-fundo'] = function (el) {
+    if (semMovimento) return;
+    var ligar = !emMovimento();
+    if (ligar) inicio = performance.now() - tParado * 1000;
+    else tParado = (performance.now() - inicio) / 1000;
+    cfg().fundoMovimento = ligar;
+    App.salvar(true);
+    el.outerHTML = htmlChaveMovimento();
+    var nova = document.getElementById('chaveMovimento'); if (nova) nova.focus();
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
+    quadro(true);
+    if (ligar && tela) raf = requestAnimationFrame(laco);
+  };
+  A['estilo-fundo'] = function (el) {
+    cfg().fundoEstilo = el.getAttribute('data-v');
+    App.salvar(true);
+    App.$$('[data-acao="estilo-fundo"]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
+    App.desenharPrevias();
+    quadro(true);
+  };
 })();

@@ -48,8 +48,9 @@
     som: true,
     volume: 0.6,
     tema: 'auto',          // auto, claro, escuro ou flor
-    fundo: 'nenhum',       // cena animada atrás do conteúdo
-    animarFundo: true
+    fundo: 'nenhum',       // cena atrás do conteúdo
+    fundoEstilo: 'pixel',  // pixel ou ascii
+    fundoMovimento: false  // parado por padrão, para não distrair
   };
 
   var OBJETIVAS = U.OBJETIVAS; // array vivo: muda quando a edição ativa muda
@@ -129,6 +130,7 @@
     Object.keys(base).forEach(function (k) { if (st[k] === undefined) st[k] = base[k]; });
     var legado = st.config && !st.config.edicao && st.configurado;
     if (legado && st.config.tema === undefined) st.config.tema = 'flor'; // mantém o visual de quem já usava
+    if ('animarFundo' in st.config) delete st.config.animarFundo; // antigo: animava por padrão; agora o movimento começa desligado
     Object.keys(PADRAO).forEach(function (k) { if (st.config[k] === undefined || (k === 'edicao' && !st.config[k])) st.config[k] = JSON.parse(JSON.stringify(PADRAO[k])); });
     if (legado) {
       // dados da versão 1.x: vestibular 2027-2, Ciência da Computação
