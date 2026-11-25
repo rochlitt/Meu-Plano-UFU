@@ -1,0 +1,97 @@
+# Meu Plano UFU
+
+Painel de estudos para o **Vestibular** e a **Transferência Facultativa** da UFU, com lembretes de trabalhos e provas da faculdade. Ele monta o cronograma de cada dia, adapta o plano ao seu desempenho e funciona sem internet: os dados ficam no seu computador.
+
+![Tela inicial no tema Claro](docs/capturas/inicio-claro.png)
+
+## O que ele faz
+
+- **Cronograma adaptativo.** Todo dia o plano é refeito a partir dos pesos do seu curso, do número de questões de cada matéria, dos seus níveis em cada conteúdo, dos seus acertos recentes, das revisões vencidas e das entregas da faculdade. Cada decisão vem explicada (botão "Por quê?").
+- **Animodoro.** Ciclos de estudo e pausa (50/20 min por padrão), com o cronômetro já ligado à atividade do cronograma.
+- **Conteúdos do edital.** 684 subtópicos do programa oficial, com nível de domínio de 1 a 4 e revisões espaçadas.
+- **Desempenho.** Questões e acertos por matéria, simulados, redações e tempo de estudo, com gráficos.
+- **Faculdade.** Trabalhos e provas com prazo: as manhãs se organizam sozinhas até a entrega.
+- **Obras literárias** da edição, com metas de leitura, análise e questões.
+- **Vestibular ou transferência.** No primeiro acesso, você escolhe a prova, o curso que quer na UFU e, se estiver cursando, o curso atual. Na transferência, o app compara a grande área do CNPq dos dois cursos e lembra de conferir a tabela de cursos aceitos do edital.
+- **Temas e fundos.** Automático, Claro, Escuro e Flor, e nove fundos animados em pixel desenhados pelo próprio código, sem imagens.
+- **Coluna lateral recolhível.** Deixa só os ícones, com animação suave, e o app lembra a escolha.
+- **Backup** em um arquivo `.json` e um resumo do plano para colar em qualquer chat de IA, se quiser uma segunda opinião.
+
+| Escuro com o fundo Águas-vivas | Flor com a coluna recolhida |
+| --- | --- |
+| ![Cronograma de hoje no tema Escuro](docs/capturas/hoje-escuro-aguas-vivas.png) | ![Semana no tema Flor com a coluna recolhida](docs/capturas/semana-flor-coluna-recolhida.png) |
+
+![Escolha de tema e fundo em Ajustes](docs/capturas/aparencia.png)
+
+## Como usar
+
+O app é HTML, CSS e JavaScript puros: não precisa instalar nada nem compilar.
+
+**No Windows (recomendado)**
+
+1. Baixe o código (botão **Code > Download ZIP**) e extraia numa pasta definitiva, como `Documentos\MeuPlanoUFU`.
+2. Dê dois cliques em `Criar atalho na Area de Trabalho.bat`. Ele cria um atalho que abre o app no Microsoft Edge, numa janela própria, como um aplicativo. O código do script está em `ferramentas/criar-atalho.ps1`.
+3. Abra pelo atalho **Meu Plano UFU**.
+
+**Em outro sistema:** abra o `index.html` no Chrome ou no Edge.
+
+Os dados ficam no navegador em que você abriu o app. Use sempre o mesmo navegador e faça backup em **Ajustes > Salvar backup**. O [LEIA-ME.txt](LEIA-ME.txt) traz o passo a passo completo, os cuidados com os dados e como atualizar sem perder nada.
+
+## Edições
+
+Cada processo seletivo é uma **edição**, com as próprias datas, formato de prova, obras, redação, pesos, cursos e simulados. Elas ficam na pasta [`edicoes/`](edicoes), um arquivo por prova:
+
+| Arquivo | Edição |
+| --- | --- |
+| `edicoes/vestibular-2027-2.js` | Vestibular UFU 2027-2 (Edital DIRPS nº 52/2026) |
+| `edicoes/transferencia-2027.js` | Transferência Facultativa 2027. Usa o formato do último edital (15 questões de Português e redação) até o novo sair. |
+
+Para uma prova nova:
+
+1. Copie o arquivo da edição anterior.
+2. Atualize os dados.
+3. Inclua o arquivo no `index.html`, antes do `js/planejador.js`.
+
+Quem usa o app troca de edição em **Ajustes > Prova e curso** e mantém níveis, histórico e pendências.
+
+## Estrutura
+
+```
+index.html            página e ordem dos scripts
+css/app.css           estrutura visual (valores do tema Flor)
+css/temas.css         temas Claro e Escuro e ajustes para o fundo animado
+js/dados.js           disciplinas, subtópicos e registro de edições
+edicoes/              uma edição por processo seletivo
+js/planejador.js      motor de planejamento (também roda no Node)
+js/nucleo.js          armazenamento, gráficos e cronômetro
+js/telas.js           painel, cronograma de hoje e semana
+js/telas2.js          conteúdos, desempenho, faculdade, obras, estratégia e ajustes
+js/perfil.js          primeiro acesso, prova e curso, afinidade da transferência
+js/temas.js           temas e fundos animados (canvas)
+js/lateral.js         coluna lateral recolhível
+testes/               testes do planejador e das telas
+```
+
+## Testes
+
+```bash
+node testes/planejador.test.js
+```
+
+Simula semanas de uso nas duas edições e confere que os planos são gerados sem erro, só com as matérias de cada edição.
+
+```bash
+node testes/telas.test.js
+```
+
+Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, e mede a coluna lateral quadro a quadro ao recolher e abrir. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
+
+## Avisos
+
+- Este projeto não é oficial da UFU. Datas, pesos e regras vêm dos editais publicados. Confira sempre no [Portal Seleção](https://portalselecao.ufu.br).
+- Hoje, só Ciência da Computação tem os pesos do Quadro de Pesos na lista. Para outro curso, escolha "Outro curso" e informe os pesos em **Ajustes > Pesos**.
+- A verificação de afinidade da transferência é só uma orientação inicial. Quem decide é a tabela de cursos de origem aceitos do edital.
+
+## Créditos
+
+Feito por Lucas Rocha Rodrigues. As fontes Fraunces e Nunito vêm embutidas em `css/fontes.css`, sob a licença SIL Open Font License 1.1.
