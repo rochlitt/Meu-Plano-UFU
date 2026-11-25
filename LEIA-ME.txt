@@ -67,13 +67,18 @@ O app pergunta o que você vai prestar (vestibular ou transferência), o
 curso que quer na UFU e, se for o caso, o curso que faz hoje. Tudo pode
 ser mudado depois em Ajustes > Prova e curso.
 
-- Vestibular: escolha o curso para o plano usar os pesos dele. Se o seu
-  curso não estiver na lista, escolha "Outro curso" e informe os pesos
-  do Quadro de Pesos em Ajustes > Pesos.
+- Vestibular: escolha o curso e o campus para o plano usar os pesos
+  dele. A lista tem os 46 cursos do Quadro de Pesos 2027-2, separados
+  pelos sete campi. Se o seu curso não estiver nela, escolha "Outro
+  curso" e informe os pesos em Ajustes > Pesos.
 - Transferência: só pode concorrer quem está cursando uma graduação em
-  curso afim ao pretendido. O app compara a grande área dos dois cursos
-  como verificação inicial, mas quem decide é a tabela de cursos de
-  origem aceitos do edital. Confira antes de se inscrever.
+  curso afim ao pretendido. O app usa as tabelas do último edital
+  (Edital DIRPS nº 40/2025, Transferência 2025-2): o Quadro 1 divide os
+  cursos de origem em nove áreas (I a IX) e o Anexo II diz quais áreas
+  cada um dos 76 cursos da UFU aceita. Ao digitar o seu curso atual, o
+  app sugere a área; ao escolher o curso pretendido, ele diz se você
+  pode concorrer e, se não puder, quais cursos aceitam a sua área. A
+  lista pode mudar no edital de 2027: confira antes de se inscrever.
 
 
 TEMAS E FUNDOS
@@ -138,10 +143,9 @@ CONFIRA NO PORTAL SELEÇÃO (portalselecao.ufu.br)
   (Lygia Fagundes Telles), Auto do frade (João Cabral de Melo Neto),
   O amor acaba (Paulo Mendes Campos), Coral e outros poemas (Sophia de
   Mello Breyner Andresen).
-- Pesos: o app usa os pesos do curso escolhido. Por enquanto, a lista
-  tem Ciência da Computação (Quadro de Pesos 2026/2: Matemática 3; Física,
-  Química e Biologia 2; Redação 3; demais 1). Para outro curso, informe os
-  pesos do Quadro de Pesos 2027-2 em Ajustes > Pesos.
+- Pesos: o app usa os pesos do curso escolhido, do Quadro de Pesos
+  2027-2 (46 cursos, sete campi). Exemplo: Ciência da Computação tem
+  Matemática 3; Física, Química e Biologia 2; Redação 3; demais 1.
 - Conteúdos: a tabela segue o programa oficial publicado no Guia do
   Vestibular UFU 2026, estável há várias edições. Se o documento de
   2027-2 trouxer algo novo, use Conteúdos > Adicionar conteúdo.

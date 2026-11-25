@@ -72,7 +72,7 @@
   function pesosDoCurso(ed, curso) {
     var base = JSON.parse(JSON.stringify(ed.pesosPadrao || {}));
     var c = curso && curso.id ? U.curso(ed, curso.id) : null;
-    if (c) Object.keys(c.pesos).forEach(function (k) { base[k] = c.pesos[k]; });
+    if (c && c.pesos) Object.keys(c.pesos).forEach(function (k) { base[k] = c.pesos[k]; });
     else if (curso && curso.pesos) Object.keys(curso.pesos).forEach(function (k) { base[k] = curso.pesos[k]; });
     return base;
   }

@@ -2,10 +2,12 @@
    Meu Plano UFU — perfil: o que a pessoa vai prestar, o curso que quer
    na UFU e o curso que faz hoje. Usado no primeiro acesso e em Ajustes.
 
+   Vestibular: o curso vem do Quadro de Pesos da edição (com campus).
    Transferência: só pode concorrer quem está cursando uma graduação em
-   curso afim ao pretendido. O edital traz, para cada curso da UFU, as
-   áreas ou cursos de origem aceitos. O app compara as grandes áreas do
-   CNPq como verificação inicial e sempre manda conferir na tabela.
+   curso afim ao pretendido. O Quadro 1 do edital divide os cursos em nove
+   áreas (I a IX) e o Anexo II diz quais áreas cada curso da UFU aceita:
+   o app confere com essa tabela. Dados salvos antes dela (grandes áreas
+   do CNPq) continuam com a comparação antiga.
    ===================================================================== */
 (function () {
   'use strict';
@@ -13,8 +15,8 @@
   var A = App.acoes;
   var st = function () { return App.st; };
 
-  // os sete campi da UFU (Comunica UFU, edital do Vestibular 2027/2)
-  var CAMPI = ['Santa Mônica (Uberlândia)', 'Umuarama (Uberlândia)', 'Educação Física (Uberlândia)', 'Glória (Uberlândia)', 'Pontal (Ituiutaba)', 'Patos de Minas', 'Monte Carmelo'];
+  // os sete campi da UFU
+  var CAMPI = U.CAMPI.map(function (c) { return c.nome; });
 
   function opcoes(lista, sel, vazio) {
     return (vazio ? '<option value="">' + esc(vazio) + '</option>' : '') + lista.map(function (x) {
@@ -22,15 +24,67 @@
       return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(r) + '</option>';
     }).join('');
   }
-  function opcoesArea(sel) {
-    return '<option value="">Escolha a grande área</option>' + U.AREAS_CNPQ.map(function (a) {
-      return '<option value="' + a.id + '"' + (a.id === sel ? ' selected' : '') + ' title="' + esc(a.ex) + '">' + esc(a.nome) + '</option>';
+  function campusCurto(c) { return String(c || '').replace(/ \(.*\)$/, ''); }
+  // cursos da edição agrupados por campus, e no fim "Outro curso". Se o mesmo
+  // curso existe em mais de um campus, a opção leva o campus no nome (o select
+  // fechado não mostra o grupo).
+  function opcoesCursos(lista, sel, vazio) {
+    var h = '<option value="">' + esc(vazio) + '</option>', vezes = {};
+    lista.forEach(function (x) { vezes[x.nome] = (vezes[x.nome] || 0) + 1; });
+    CAMPI.forEach(function (cp) {
+      var doCampus = lista.filter(function (x) { return x.campus === cp; });
+      if (!doCampus.length) return;
+      h += '<optgroup label="' + esc(cp) + '">' + doCampus.map(function (x) {
+        return '<option value="' + esc(x.id) + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.nome + (vezes[x.nome] > 1 ? ' · ' + campusCurto(cp) : '')) + '</option>';
+      }).join('') + '</optgroup>';
+    });
+    return h + '<option value="outro"' + (sel === 'outro' ? ' selected' : '') + '>Outro curso (não está na lista)</option>';
+  }
+  function opcoesArea(ed, sel) {
+    return '<option value="">Escolha a área</option>' + ((ed && ed.areas) || []).map(function (a) {
+      return '<option value="' + a.id + '"' + (a.id === sel ? ' selected' : '') + ' title="' + esc(a.afins) + '">' + a.id + ' · ' + esc(a.nome) + '</option>';
     }).join('');
   }
 
+  /* ---------------------- áreas do edital (Quadro 1) ---------------- */
+  function normal(s) {
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+      .replace(/^(bacharelado|licenciatura|tecnologia|curso)( em| de)? /, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function areaEdital(ed, id) { return ((ed && ed.areas) || []).filter(function (a) { return a.id === id; })[0] || null; }
+  // áreas em que o Quadro 1 coloca um curso, pelo nome (pode ser mais de uma)
+  App.areasDoNome = function (ed, nome) {
+    var n = normal(nome); if (!n || !ed || !ed.areas) return [];
+    return ed.areas.filter(function (a) {
+      return a.afins.split(/,\s*/).concat(a.busca || []).some(function (x) {
+        if (/\*$/.test(x)) return n.indexOf(normal(x.slice(0, -1))) === 0;
+        return normal(x) === n;
+      });
+    }).map(function (a) { return a.id; });
+  };
+  function rotuloArea(ed, id) { var a = areaEdital(ed, id); return a ? id + ' (' + a.nome + ')' : id; }
+  function juntar(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]; }
+
   /* ------------------------------ afinidade ------------------------- */
-  App.afinidade = function (atual, alvo) {
-    if (!atual || !alvo || !atual.area || !alvo.area) return null;
+  App.afinidade = function (atual, alvo, ed) {
+    ed = ed || U.EDICAO;
+    if (!atual || !alvo) return null;
+    // tabela do edital: áreas do Quadro 1 e cursos do Anexo II
+    if (ed && ed.areas && areaEdital(ed, atual.area)) {
+      var cAlvo = alvo.id ? U.curso(ed, alvo.id) : null;
+      if (!cAlvo || !cAlvo.aceita) return { ok: null, txt: (alvo.nome ? alvo.nome + ' não está' : 'Esse curso não está') + ' no ' + ed.fonteCursos + ', o último publicado. Quando o edital de ' + ed.nome.replace(/\D+/g, '') + ' sair, confira quais áreas de origem ele aceita.' };
+      var minhas = [atual.area].concat(App.areasDoNome(ed, atual.nome).filter(function (a) { return a !== atual.area; }));
+      var comum = minhas.filter(function (a) { return cAlvo.aceita.indexOf(a) >= 0; });
+      var nomeAlvo = cAlvo.nome + ' no campus ' + cAlvo.campus;
+      var aceitas = juntar(cAlvo.aceita.map(function (a) { return rotuloArea(ed, a); }));
+      if (cAlvo.aceita.length === ed.areas.length) return { ok: true, txt: 'Pelo último edital, ' + nomeAlvo + ' aceita cursos de origem de todas as áreas. Confira de novo quando o edital novo sair.' };
+      if (comum.length) return { ok: true, txt: 'Pelo último edital, ' + nomeAlvo + ' aceita cursos de origem ' + (cAlvo.aceita.length > 1 ? 'das áreas ' : 'da área ') + aceitas + '. O seu curso é da área ' + rotuloArea(ed, comum[0]) + ', então você pode concorrer. Confira de novo quando o edital novo sair: a lista pode mudar.' };
+      var outros = ed.cursos.filter(function (c) { return minhas.some(function (a) { return c.aceita.indexOf(a) >= 0; }); });
+      return { ok: false, txt: 'Pelo último edital, ' + nomeAlvo + ' só aceita cursos de origem ' + (cAlvo.aceita.length > 1 ? 'das áreas ' : 'da área ') + aceitas + '. O seu curso é da área ' + juntar(minhas.map(function (a) { return rotuloArea(ed, a); })) + ', que não está entre elas: com esse curso, você não poderia concorrer a essa vaga.' +
+        (outros.length ? ' ' + outros.length + (outros.length > 1 ? ' cursos aceitam' : ' curso aceita') + ' a sua área, por exemplo: ' + outros.slice(0, 5).map(function (c) { return c.nome + ' (' + campusCurto(c.campus) + ')'; }).join(', ') + '.' : '') };
+    }
+    // dados antigos: grandes áreas do CNPq
+    if (!atual.area || !alvo.area || !U.area(atual.area) || !U.area(alvo.area)) return null;
     var a = U.area(atual.area), b = U.area(alvo.area), nomeAlvo = alvo.nome || 'o curso pretendido';
     if (atual.area === alvo.area && atual.area !== 'multi') {
       return { ok: true, txt: 'Os dois cursos são da mesma grande área (' + a.nome + '). É um bom sinal de afinidade, mas quem decide é a tabela do edital: confira se o seu curso está entre os aceitos para ' + nomeAlvo + '.' };
@@ -47,7 +101,7 @@
     return '<div class="afinidade ' + (!af ? '' : af.ok ? 'ok' : af.ok === false ? 'alerta' : '') + '">' +
       '<div class="rota"><span><small>Curso atual</small><b>' + esc(at.nome) + '</b>' + (at.instituicao ? '<small>' + esc(at.instituicao) + '</small>' : '') + '</span><span class="seta" aria-hidden="true">→</span>' +
       '<span><small>Na UFU</small><b>' + esc(al.nome) + '</b>' + (al.campus ? '<small>' + esc(al.campus) + '</small>' : '') + '</span></div>' +
-      (af ? '<p>' + esc(af.txt) + '</p>' : '<p>Informe a grande área dos dois cursos para o app verificar a afinidade.</p>') + '</div>';
+      (af ? '<p>' + esc(af.txt) + '</p>' : '<p>Informe a área do seu curso atual em Ajustes > Prova e curso para o app verificar a afinidade.</p>') + '</div>';
   };
 
   /* ------------------------------ formulário ------------------------ */
@@ -66,23 +120,26 @@
     // vestibular: curso pretendido
     var edV = edAtual.tipo === 'vestibular' ? edAtual : edsDe('vestibular')[0];
     var cursosV = (edV && edV.cursos) || [];
-    var selV = alvo.id ? alvo.id : alvo.nome ? 'outro' : '';
+    var selV = tipo !== 'vestibular' ? '' : alvo.id && U.curso(edV, alvo.id) ? alvo.id : alvo.nome ? 'outro' : '';
     h += '<div data-so="vestibular"><div class="linha-campos"><div class="campo"><label for="pCursoV">Curso que você quer na UFU</label><select id="pCursoV">' +
-      opcoes(cursosV.map(function (x) { return { id: x.id, nome: x.nome }; }).concat([{ id: 'outro', nome: 'Outro curso' }]), selV, 'Ainda não decidi') + '</select></div>' +
+      opcoesCursos(cursosV, selV, 'Ainda não decidi') + '</select></div>' +
       '<div class="campo" data-outro><label for="pCursoVNome">Nome do curso</label><input type="text" id="pCursoVNome" value="' + esc(selV === 'outro' ? alvo.nome : '') + '" placeholder="Ex.: Medicina"></div></div>' +
       '<p class="pequeno muted" id="pNotaPesos"></p></div>';
-    // transferência: curso pretendido
-    h += '<div data-so="transferencia"><h3>Curso que você quer na UFU</h3><div class="linha-campos"><div class="campo"><label for="pAlvoNome">Curso</label><input type="text" id="pAlvoNome" value="' + esc(tipo === 'transferencia' ? alvo.nome || '' : '') + '" placeholder="Ex.: Engenharia de Computação"></div>' +
-      '<div class="campo"><label for="pAlvoCampus">Campus</label><select id="pAlvoCampus">' + opcoes(CAMPI, alvo.campus, 'Escolha o campus') + '</select></div></div>' +
-      '<div class="campo"><label for="pAlvoArea">Grande área do curso na UFU</label><select id="pAlvoArea">' + opcoesArea(alvo.area) + '</select></div></div>';
+    // transferência: curso pretendido, da tabela do edital
+    var edT = edAtual.tipo === 'transferencia' ? edAtual : edsDe('transferencia')[0];
+    var selT = tipo !== 'transferencia' ? '' : alvo.id && U.curso(edT, alvo.id) ? alvo.id : alvo.nome ? 'outro' : '';
+    h += '<div data-so="transferencia"><h3>Curso que você quer na UFU</h3><div class="campo"><label for="pAlvo">Curso e campus</label><select id="pAlvo">' +
+      opcoesCursos((edT && edT.cursos) || [], selT, 'Escolha o curso') + '</select>' +
+      '<p class="pequeno muted" style="margin-top:4px">Cursos com vagas no último edital: ' + esc((edT && edT.fonteCursos) || '') + '. A lista de 2027 pode mudar.</p></div>' +
+      '<div class="linha-campos" data-outro-t><div class="campo"><label for="pAlvoNome">Nome do curso</label><input type="text" id="pAlvoNome" value="' + esc(selT === 'outro' ? alvo.nome || '' : '') + '" placeholder="Ex.: Engenharia de Computação"></div>' +
+      '<div class="campo"><label for="pAlvoCampus">Campus</label><select id="pAlvoCampus">' + opcoes(CAMPI, alvo.campus, 'Escolha o campus') + '</select></div></div></div>';
     // curso atual
     h += '<label class="check" data-so="vestibular"><input type="checkbox" id="pCursando"' + (cursando ? ' checked' : '') + '> Estou cursando uma graduação agora</label>' +
       '<div id="pAtual"><h3>Seu curso atual</h3><div class="linha-campos"><div class="campo"><label for="pAtualNome">Curso</label><input type="text" id="pAtualNome" value="' + esc(atual.nome || '') + '" placeholder="Ex.: Sistemas de Informação"></div>' +
       '<div class="campo"><label for="pAtualInst">Instituição</label><input type="text" id="pAtualInst" value="' + esc(atual.instituicao || '') + '" placeholder="Ex.: UFU ou outra faculdade"></div></div>' +
-      '<div class="campo"><label for="pAtualArea">Grande área do seu curso</label><select id="pAtualArea">' + opcoesArea(atual.area) + '</select></div>' +
+      '<div class="campo" data-so="transferencia"><label for="pAtualArea">Área do seu curso (Quadro 1 do edital)</label><select id="pAtualArea">' + opcoesArea(edT, areaEdital(edT, atual.area) ? atual.area : '') + '</select><p class="pequeno muted" id="pAreaDica" style="margin-top:4px"></p></div>' +
       '<p class="pequeno muted" data-so="vestibular">Com uma graduação em andamento, as manhãs do cronograma ficam para a faculdade e a aba Faculdade organiza trabalhos e provas.</p></div>';
     // transferência: afinidade e data
-    var edT = edAtual.tipo === 'transferencia' ? edAtual : edsDe('transferencia')[0];
     var ult = edT && edT.prova.ultimaData;
     h += '<div data-so="transferencia"><div id="pAfin"></div>' +
       '<div class="campo"><label for="pData">Data da prova</label><input type="date" id="pData" value="' + esc(tipo === 'transferencia' ? c.dataProva : '') + '" min="' + P.addDays(P.hoje(), 7) + '">' +
@@ -111,14 +168,33 @@
       var sel = q('#pCursoV'), outro = corpo.querySelector('[data-outro]');
       if (outro) outro.hidden = sel.value !== 'outro';
       var ed = U.EDICOES[q('#pEd-vestibular') ? q('#pEd-vestibular').value : ''], cEd = ed && sel.value && sel.value !== 'outro' ? U.curso(ed, sel.value) : null;
-      q('#pNotaPesos').textContent = cEd ? 'O plano usa os pesos de ' + cEd.nome + ' (' + cEd.fonte + ').' : sel.value === 'outro' ? 'Depois, informe os pesos do seu curso em Ajustes > Pesos (estão no ' + ((ed && ed.documentoPesos) || 'Quadro de Pesos') + '). Até lá, todas as matérias têm peso 1.' : 'Sem curso escolhido, todas as matérias têm peso 1. Dá para escolher depois em Ajustes.';
+      q('#pNotaPesos').textContent = cEd ? 'O plano usa os pesos de ' + cEd.nome + ' no campus ' + cEd.campus + ', do ' + cEd.fonte + '.' : sel.value === 'outro' ? 'Depois, informe os pesos do seu curso em Ajustes > Pesos (estão no ' + ((ed && ed.documentoPesos) || 'Quadro de Pesos') + '). Até lá, todas as matérias têm peso 1.' : 'Sem curso escolhido, todas as matérias têm peso 1. Dá para escolher depois em Ajustes.';
       if (t === 'transferencia') {
-        var af = App.afinidade({ area: q('#pAtualArea').value }, { area: q('#pAlvoArea').value, nome: q('#pAlvoNome').value.trim() });
-        q('#pAfin').innerHTML = af ? '<div class="afinidade ' + (af.ok ? 'ok' : af.ok === false ? 'alerta' : '') + '"><p>' + esc(af.txt) + '</p></div>' : '<div class="afinidade"><p>Na transferência, o curso de origem precisa ser afim ao curso pretendido. Escolha a grande área dos dois cursos para uma verificação inicial.</p></div>';
+        var edT = U.EDICOES[q('#pEd-transferencia').value], selT = q('#pAlvo');
+        corpo.querySelector('[data-outro-t]').hidden = selT.value !== 'outro';
+        // área do curso atual: dica pelo Quadro 1 e a lista de cursos da área escolhida
+        var nome = q('#pAtualNome').value.trim(), achadas = App.areasDoNome(edT, nome), areaSel = q('#pAtualArea'), aSel = areaEdital(edT, areaSel.value);
+        var dica = achadas.length ? 'Pelo Quadro 1 do edital, ' + nome + ' é da área ' + juntar(achadas.map(function (a) { return rotuloArea(edT, a); })) + '. ' :
+          nome ? 'Esse nome não aparece no Quadro 1 do edital. Escolha a área mais próxima: os cursos de cada uma aparecem aqui. ' : '';
+        q('#pAreaDica').textContent = (dica + (aSel ? 'Área ' + aSel.id + ': ' + aSel.afins + '.' : '')).trim();
+        var alvoT = selT.value === 'outro' ? { nome: q('#pAlvoNome').value.trim() } : selT.value ? { id: selT.value } : null;
+        var af = alvoT && aSel ? App.afinidade({ nome: nome, area: aSel.id }, alvoT, edT) : null;
+        q('#pAfin').innerHTML = af ? '<div class="afinidade ' + (af.ok ? 'ok' : af.ok === false ? 'alerta' : '') + '"><p>' + esc(af.txt) + '</p></div>' : '<div class="afinidade"><p>Na transferência, o curso de origem precisa ser afim ao curso pretendido. Escolha o curso que você quer e a área do seu curso atual: o app confere na tabela do edital.</p></div>';
       }
     }
-    corpo.addEventListener('change', atualizar);
-    corpo.addEventListener('input', function (e) { if (e.target.id === 'pAlvoNome') atualizar(); });
+    // o nome do curso atual sugere a área (enquanto a pessoa não escolher outra)
+    function sugerirArea() {
+      var edT = U.EDICOES[q('#pEd-transferencia') ? q('#pEd-transferencia').value : ''], sel = q('#pAtualArea');
+      if (!edT || !sel || (sel.value && sel.getAttribute('data-auto') !== '1')) return;
+      var achadas = App.areasDoNome(edT, q('#pAtualNome').value);
+      sel.value = achadas[0] || '';
+      sel.setAttribute('data-auto', '1');
+    }
+    corpo.addEventListener('change', function (e) { if (e.target.id === 'pAtualArea') e.target.removeAttribute('data-auto'); atualizar(); });
+    corpo.addEventListener('input', function (e) {
+      if (e.target.id === 'pAtualNome') { sugerirArea(); atualizar(); }
+      if (e.target.id === 'pAlvoNome') atualizar();
+    });
     atualizar();
   }
 
@@ -130,18 +206,23 @@
     var out = { tipo: t, edicao: ed.id, curso: null, cursoAtual: null, dataProva: null };
     var cursando = t === 'transferencia' || q('#pCursando').checked;
     if (cursando) {
-      out.cursoAtual = { nome: v('#pAtualNome'), instituicao: v('#pAtualInst'), area: v('#pAtualArea') };
+      out.cursoAtual = { nome: v('#pAtualNome'), instituicao: v('#pAtualInst') };
+      if (t === 'transferencia') out.cursoAtual.area = v('#pAtualArea');
       if (!out.cursoAtual.nome) { if (t === 'transferencia') return { erro: 'Informe o curso que você faz hoje.' }; out.cursoAtual = null; }
     }
     out.faculdade = cursando;
     if (t === 'vestibular') {
       var sel = v('#pCursoV');
       if (sel === 'outro') { if (!v('#pCursoVNome')) return { erro: 'Informe o nome do curso que você quer.' }; out.curso = { nome: v('#pCursoVNome') }; }
-      else if (sel) { var cEd = U.curso(ed, sel); out.curso = { id: cEd.id, nome: cEd.nome }; }
+      else if (sel) { var cEd = U.curso(ed, sel); out.curso = { id: cEd.id, nome: cEd.nome, campus: cEd.campus }; }
     } else {
-      out.curso = { nome: v('#pAlvoNome'), campus: v('#pAlvoCampus'), area: v('#pAlvoArea') };
-      if (!out.curso.nome) return { erro: 'Informe o curso que você quer na UFU.' };
-      if (!out.cursoAtual.area || !out.curso.area) return { erro: 'Escolha a grande área dos dois cursos: é o que permite verificar a afinidade.' };
+      var selT = v('#pAlvo');
+      if (!selT) return { erro: 'Escolha o curso que você quer na UFU.' };
+      if (selT === 'outro') {
+        out.curso = { nome: v('#pAlvoNome'), campus: v('#pAlvoCampus') };
+        if (!out.curso.nome) return { erro: 'Informe o nome do curso que você quer na UFU.' };
+      } else { var cT = U.curso(ed, selT); out.curso = { id: cT.id, nome: cT.nome, campus: cT.campus }; }
+      if (!out.cursoAtual.area) return { erro: 'Escolha a área do seu curso atual: é o que permite conferir a afinidade.' };
       out.dataProva = v('#pData');
       if (!out.dataProva || out.dataProva <= P.hoje()) return { erro: 'Informe a data da prova (ou uma estimativa) depois de hoje.' };
     }
@@ -203,7 +284,7 @@
     var c = st().config, ed = U.EDICAO, transf = ed.tipo === 'transferencia';
     var h = '<div class="cartao secao perfil"><div class="perfil-topo"><div><h2>Prova e curso</h2><p class="pequeno muted" style="margin:0">' + esc(ed.situacao || '') + '</p></div><button class="bt" data-acao="editar-perfil">Alterar prova ou curso</button></div>' +
       '<dl class="perfil-dados"><div><dt>Prova</dt><dd>' + esc(ed.nome) + ' · ' + App.dataCurta(c.dataProva) + '/' + c.dataProva.slice(0, 4) + '</dd></div>';
-    if (!transf) h += '<div><dt>Curso na UFU</dt><dd>' + (c.curso ? esc(c.curso.nome) : 'ainda não escolhido') + '</dd></div>' + (c.cursoAtual ? '<div><dt>Curso atual</dt><dd>' + esc(c.cursoAtual.nome) + (c.cursoAtual.instituicao ? ' · ' + esc(c.cursoAtual.instituicao) : '') + '</dd></div>' : '');
+    if (!transf) h += '<div><dt>Curso na UFU</dt><dd>' + (c.curso ? esc(c.curso.nome) + (c.curso.campus ? ' · ' + esc(c.curso.campus) : '') : 'ainda não escolhido') + '</dd></div>' + (c.cursoAtual ? '<div><dt>Curso atual</dt><dd>' + esc(c.cursoAtual.nome) + (c.cursoAtual.instituicao ? ' · ' + esc(c.cursoAtual.instituicao) : '') + '</dd></div>' : '');
     h += '</dl>';
     if (transf) h += App.htmlAfinidade(c);
     return h + '</div>';

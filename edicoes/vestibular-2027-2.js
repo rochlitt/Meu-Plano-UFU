@@ -59,12 +59,60 @@
     // feriados e recessos sugeridos até a prova (editáveis em Ajustes)
     folgas: ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-26'],
 
-    /* Cursos com pesos conferidos. Para os demais, a pessoa escolhe
-       "Outro curso" e informa os pesos do Quadro de Pesos. */
-    cursos: [
-      { id: 'cc', nome: 'Ciência da Computação', fonte: 'Quadro de Pesos 2026/2',
-        pesos: { mat: 3, fis: 2, qui: 2, bio: 2, por: 1, lit: 1, lin: 1, his: 1, geo: 1, fil: 1, soc: 1, red: 3 } }
-    ],
+    /* Quadro de pesos das disciplinas por curso, Vestibular 2027-2
+       (Portal Seleção, 30/09/2026). Cada linha: campus, curso e os 12 pesos
+       nesta ordem: Português, Literatura, Língua Estrangeira, Matemática,
+       Física, Química, Biologia, Geografia, História, Filosofia, Sociologia
+       e Redação. Na 1ª fase não há peso: ele entra no escore final.
+       Ciência da Computação mantém o id 'cc' dos dados da versão 1.x. */
+    cursos: U.tabelaDePesos('Quadro de Pesos 2027-2', [
+      ['sm', 'Administração', '222111133333'],
+      ['sm', 'Cibersegurança', '111322211113'],
+      ['sm', 'Ciência da Computação', '111322211113', 'cc'],
+      ['sm', 'Ciência de Dados e Estatística', '222311111113'],
+      ['sm', 'Ciências Contábeis', '222111133333'],
+      ['sm', 'Ciências Econômicas', '222111133333'],
+      ['sm', 'Direito', '222111133333'],
+      ['sm', 'Engenharia Biomédica', '111322211113'],
+      ['sm', 'Engenharia Civil', '111322211113'],
+      ['sm', 'Engenharia de Computação com Inteligência Artificial Aplicada', '111322211113'],
+      ['sm', 'Engenharia de Controle e Automação', '222311111113'],
+      ['sm', 'Engenharia Elétrica', '111322211113'],
+      ['sm', 'Engenharia Eletrônica e de Telecomunicações', '111322211113'],
+      ['sm', 'Engenharia Química', '111322211113'],
+      ['sm', 'Gestão da Informação', '111311122223'],
+      ['sm', 'Inteligência Artificial', '111322211113'],
+      ['sm', 'Matemática', '111322211113'],
+      ['sm', 'Música', '333111122223'],
+      ['sm', 'Química Industrial', '111322211113'],
+      ['sm', 'Relações Internacionais', '222111133333'],
+      ['sm', 'Sistemas de Informação', '111322211113'],
+      ['umu', 'Biomedicina', '111233311113'],
+      ['umu', 'Biotecnologia', '111233311113'],
+      ['umu', 'Ciências Biológicas', '111233311113'],
+      ['umu', 'Enfermagem', '111233311113'],
+      ['umu', 'Medicina', '111233311113'],
+      ['umu', 'Nutrição', '111233311113'],
+      ['umu', 'Odontologia', '111233311113'],
+      ['umu', 'Psicologia', '222111133333'],
+      ['glo', 'Agronomia', '111233311113'],
+      ['glo', 'Engenharia Aeronáutica', '111322211113'],
+      ['glo', 'Engenharia Ambiental e Sanitária', '111322211113'],
+      ['glo', 'Engenharia Mecânica', '111322211113'],
+      ['glo', 'Engenharia Mecatrônica', '111322211113'],
+      ['glo', 'Medicina Veterinária', '111233311113'],
+      ['glo', 'Zootecnia', '111233311113'],
+      ['ef', 'Educação Física', '111133322223'],
+      ['ef', 'Fisioterapia', '111233311113'],
+      ['pon', 'Engenharia de Produção', '111322211113'],
+      ['mc', 'Agronomia', '111233311113'],
+      ['mc', 'Engenharia de Agrimensura e Cartográfica', '111322211113'],
+      ['mc', 'Engenharia Florestal', '111322211113'],
+      ['mc', 'Sistemas de Informação', '333211111113'],
+      ['pat', 'Biotecnologia', '111233311113'],
+      ['pat', 'Engenharia de Alimentos', '111233311113'],
+      ['pat', 'Engenharia Eletrônica e de Telecomunicações', '111322211113']
+    ]),
     pesosPadrao: { mat: 1, fis: 1, qui: 1, bio: 1, por: 1, lit: 1, lin: 1, his: 1, geo: 1, fil: 1, soc: 1, red: 1 },
     documentoPesos: 'Quadro de Pesos das Disciplinas por Curso (Portal Seleção)',
 

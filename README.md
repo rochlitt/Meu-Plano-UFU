@@ -12,7 +12,7 @@ Painel de estudos para o **Vestibular** e a **Transferência Facultativa** da UF
 - **Desempenho.** Questões e acertos por matéria, simulados, redações e tempo de estudo, com gráficos.
 - **Faculdade.** Trabalhos e provas com prazo: as manhãs se organizam sozinhas até a entrega.
 - **Obras literárias** da edição, com metas de leitura, análise e questões.
-- **Vestibular ou transferência.** No primeiro acesso, você escolhe a prova, o curso que quer na UFU e, se estiver cursando, o curso atual. Na transferência, o app compara a grande área do CNPq dos dois cursos e lembra de conferir a tabela de cursos aceitos do edital.
+- **Vestibular ou transferência.** No primeiro acesso, você escolhe a prova, o curso que quer na UFU e, se estiver cursando, o curso atual. No vestibular, a lista tem os 46 cursos do Quadro de Pesos 2027-2, com o campus. Na transferência, o app confere a afinidade nas tabelas do último edital (Quadro 1 e Anexo II do Edital DIRPS nº 40/2025): diz se você pode concorrer ao curso escolhido e, se não puder, quais cursos aceitam o seu.
 - **Temas e fundos.** Automático, Claro, Escuro e Flor, e nove fundos animados em pixel desenhados pelo próprio código, sem imagens.
 - **Coluna lateral recolhível.** Deixa só os ícones, com animação suave, e o app lembra a escolha.
 - **Backup** em um arquivo `.json` e um resumo do plano para colar em qualquer chat de IA, se quiser uma segunda opinião.
@@ -43,8 +43,8 @@ Cada processo seletivo é uma **edição**, com as próprias datas, formato de p
 
 | Arquivo | Edição |
 | --- | --- |
-| `edicoes/vestibular-2027-2.js` | Vestibular UFU 2027-2 (Edital DIRPS nº 52/2026) |
-| `edicoes/transferencia-2027.js` | Transferência Facultativa 2027. Usa o formato do último edital (15 questões de Português e redação) até o novo sair. |
+| `edicoes/vestibular-2027-2.js` | Vestibular UFU 2027-2 (Edital DIRPS nº 52/2026), com o Quadro de Pesos 2027-2 completo |
+| `edicoes/transferencia-2027.js` | Transferência Facultativa 2027. Usa o último edital (Edital DIRPS nº 40/2025: 15 questões de Português e redação, Quadro 1 e Anexo II) até o novo sair. |
 
 Para uma prova nova:
 
@@ -89,8 +89,8 @@ Abre o app num navegador sem janela, passa por todas as telas e pelos dois camin
 ## Avisos
 
 - Este projeto não é oficial da UFU. Datas, pesos e regras vêm dos editais publicados. Confira sempre no [Portal Seleção](https://portalselecao.ufu.br).
-- Hoje, só Ciência da Computação tem os pesos do Quadro de Pesos na lista. Para outro curso, escolha "Outro curso" e informe os pesos em **Ajustes > Pesos**.
-- A verificação de afinidade da transferência é só uma orientação inicial. Quem decide é a tabela de cursos de origem aceitos do edital.
+- A lista de cursos e as áreas aceitas na transferência são as do edital de 2025-2, o último publicado. O edital de 2027 pode mudar a lista: confira antes de se inscrever.
+- Para um curso que não está na lista, escolha "Outro curso" e informe os pesos em **Ajustes > Pesos**.
 
 ## Créditos
 

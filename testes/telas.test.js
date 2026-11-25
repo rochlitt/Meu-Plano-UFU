@@ -46,18 +46,25 @@ async function primeiroAcesso(browser, modo) {
   await p.goto(url); await p.waitForSelector('.modal');
   await p.check('input[name=pObj][value=' + modo + ']');
   if (modo === 'transferencia') {
-    await p.fill('#pAtualNome', 'Direito'); await p.selectOption('#pAtualArea', 'sociais');
-    await p.fill('#pAlvoNome', 'Engenharia Civil'); await p.selectOption('#pAlvoArea', 'engenharias');
+    // o nome do curso atual sugere a área do Quadro 1; o curso pretendido vem do Anexo II
+    await p.fill('#pAtualNome', 'Direito');
+    var area = await p.inputValue('#pAtualArea');
+    if (area !== 'VIII') erros.push('área sugerida para Direito: ' + area);
+    await p.selectOption('#pAlvo', 'engenharia-civil-sm');
     var aviso = await p.textContent('#pAfin');
-    if (!/áreas diferentes/.test(aviso)) erros.push('aviso de afinidade não apareceu');
+    if (!/não está entre elas/.test(aviso)) erros.push('aviso de curso não aceito não apareceu: ' + aviso.slice(0, 120));
+    await p.selectOption('#pAlvo', 'direito-sm');
+    aviso = await p.textContent('#pAfin');
+    if (!/você pode concorrer/.test(aviso)) erros.push('afinidade aceita não apareceu: ' + aviso.slice(0, 120));
     await p.fill('#pData', '2027-08-15');
   } else {
     await p.selectOption('#pCursoV', 'cc');
   }
   await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(300);
-  var c = await p.evaluate(function () { return { ed: App.st.config.edicao, ok: App.st.configurado, red: App.st.config.pesos.red, modal: !!document.querySelector('.modal') }; });
+  var c = await p.evaluate(function () { return { ed: App.st.config.edicao, ok: App.st.configurado, red: App.st.config.pesos.red, curso: App.st.config.curso, modal: !!document.querySelector('.modal') }; });
   if (!c.ok || c.modal) erros.push('primeiro acesso não concluiu');
   if (modo === 'transferencia' && c.ed !== 'transferencia-2027') erros.push('edição errada: ' + c.ed);
+  if (modo === 'transferencia' && !(c.curso && c.curso.id === 'direito-sm' && c.curso.campus)) erros.push('curso pretendido não salvo: ' + JSON.stringify(c.curso));
   if (modo === 'vestibular' && c.red !== 3) erros.push('pesos de Ciência da Computação não aplicados');
   await ctx.close();
   return erros;

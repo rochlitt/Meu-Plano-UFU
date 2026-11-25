@@ -1055,6 +1055,38 @@
   function totalQuestoes(ed) { ed = ed || API.EDICAO; var n = 0; Object.keys(ed.questoes).forEach(function (k) { n += ed.questoes[k]; }); return n; }
   function curso(ed, id) { return (ed.cursos || []).filter(function (c) { return c.id === id; })[0] || null; }
 
+  /* ------------------------- campi e cursos ------------------------- */
+  var CAMPI = [
+    { id: 'sm', nome: 'Santa Mônica (Uberlândia)' },
+    { id: 'umu', nome: 'Umuarama (Uberlândia)' },
+    { id: 'ef', nome: 'Educação Física (Uberlândia)' },
+    { id: 'glo', nome: 'Glória (Uberlândia)' },
+    { id: 'pon', nome: 'Pontal (Ituiutaba)' },
+    { id: 'pat', nome: 'Patos de Minas' },
+    { id: 'mc', nome: 'Monte Carmelo' }
+  ];
+  function campus(id) { return CAMPI.filter(function (c) { return c.id === id; })[0] || null; }
+  function idCurso(nome, campusId) {
+    return nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '-' + campusId;
+  }
+  // ordem das colunas do Quadro de Pesos da UFU
+  var COLUNAS_PESOS = ['por', 'lit', 'lin', 'mat', 'fis', 'qui', 'bio', 'geo', 'his', 'fil', 'soc', 'red'];
+  /* Quadro de Pesos: linhas [campus, curso, '12 pesos na ordem das colunas', id opcional] */
+  function tabelaDePesos(fonte, linhas) {
+    return linhas.map(function (l) {
+      if (l[2].length !== 12) throw new Error('Pesos incompletos: ' + l[1]);
+      var pesos = {};
+      COLUNAS_PESOS.forEach(function (k, i) { pesos[k] = +l[2][i]; });
+      return { id: l[3] || idCurso(l[1], l[0]), nome: l[1], campus: campus(l[0]).nome, fonte: fonte, pesos: pesos };
+    });
+  }
+  /* Cursos da transferência: linhas [campus, curso, 'áreas de origem aceitas'] */
+  function tabelaDeTransferencia(fonte, linhas) {
+    return linhas.map(function (l) {
+      return { id: idCurso(l[1], l[0]), nome: l[1], campus: campus(l[0]).nome, fonte: fonte, aceita: l[2].split(' ') };
+    });
+  }
+
   var API = root.UFU = {
     DISCIPLINAS: DISCIPLINAS,
     NIVEIS: NIVEIS,
@@ -1069,6 +1101,10 @@
     listaEdicoes: listaEdicoes,
     totalQuestoes: totalQuestoes,
     curso: curso,
+    CAMPI: CAMPI,
+    campus: campus,
+    tabelaDePesos: tabelaDePesos,
+    tabelaDeTransferencia: tabelaDeTransferencia,
     topicosDeObra: topicosDeObra,
     area: function (id) { return AREAS_CNPQ.filter(function (a) { return a.id === id; })[0] || null; },
     disc: function (id) { for (var i = 0; i < DISCIPLINAS.length; i++) if (DISCIPLINAS[i].id === id) return DISCIPLINAS[i]; return null; }
