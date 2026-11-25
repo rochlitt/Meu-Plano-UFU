@@ -564,8 +564,9 @@
     var s = st(), c = s.config;
     var dias = [1, 2, 3, 4, 5, 6, 0];
     var h = '<header class="cabeca"><div><p class="sauda">Preferências</p><h1>Ajustes</h1></div><div class="cabeca-acoes"><button class="bt pri" data-acao="salvar-ajustes">Salvar ajustes</button></div></header>';
-    h += '<div class="grade g2"><div class="cartao"><h2>Você e a prova</h2>' +
-      '<div class="linha-campos"><div class="campo"><label for="aNome">Seu nome</label><input type="text" id="aNome" value="' + esc(c.nome) + '"></div>' + (U.EDICAO.linguaEstrangeira ? '<div class="campo"><label for="aIdioma">Língua estrangeira</label><select id="aIdioma">' + U.EDICAO.linguaEstrangeira.map(function (x) { return '<option' + (c.idioma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' : '') + '</div>' +
+    h += App.cartaoPerfil();
+    h += '<div class="grade g2 secao"><div class="cartao"><h2>Você e a prova</h2>' +
+      '<div class="linha-campos"><div class="campo"><label for="aNome">Como o app te chama</label><input type="text" id="aNome" value="' + esc(c.nome) + '"></div>' + (U.EDICAO.linguaEstrangeira ? '<div class="campo"><label for="aIdioma">Língua estrangeira</label><select id="aIdioma">' + U.EDICAO.linguaEstrangeira.map(function (x) { return '<option' + (c.idioma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' : '') + '</div>' +
       '<div class="linha-campos"><div class="campo"><label for="aProva">Data da prova</label><input type="date" id="aProva" value="' + c.dataProva + '"></div><div class="campo"><label for="aMeta">Meta diária de estudo para a prova (min)</label><input type="number" id="aMeta" min="30" max="600" value="' + c.metaDiariaMin + '"></div></div>' +
       (P.OBJETIVAS.indexOf('mat') >= 0 ? '<label class="check"><input type="checkbox" id="aBaseMat"' + (c.baseMatematica ? ' checked' : '') + '> Tenho boa base em Matemática (reduz o tempo estimado por conteúdo)</label>' : '') +
       '<h3 style="margin:14px 0 4px">Tamanho da interface</h3><p class="pequeno muted" style="margin:0">Use <b>Ctrl +</b> para aumentar, <b>Ctrl −</b> para diminuir e <b>Ctrl 0</b> para voltar ao normal. O layout se ajusta sozinho a qualquer tamanho, e o Edge lembra a sua escolha.</p></div>' +
@@ -656,29 +657,7 @@
     });
   };
 
-  /* =========================== PRIMEIRO ACESSO ======================= */
-  App.boasVindas = function () {
-    var c = st().config;
-    App.modal({
-      titulo: 'Bem-vinda ao Meu Plano UFU ✿',
-      sub: 'Seu painel de estudos até 04/04/2027. Três perguntas rápidas e o plano começa hoje.',
-      html: '<div class="campo"><label for="bNome">Como você quer ser chamada?</label><input type="text" id="bNome" value="' + esc(c.nome) + '"></div>' +
-        '<div class="campo"><label for="bIdioma">Língua estrangeira (a escolha oficial é na inscrição; dá para mudar depois)</label><select id="bIdioma"><option>Inglês</option><option>Espanhol</option><option>Francês</option></select></div>' +
-        '<h3 style="margin:8px 0 4px">Férias da faculdade</h3><p class="pequeno muted">Se souber as datas, informe: nas férias o plano usa 2 blocos de manhã para a UFU. Dá para preencher depois em Ajustes.</p><div class="linha-campos"><div class="campo"><label for="bFI">Início</label><input type="date" id="bFI"></div><div class="campo"><label for="bFF">Fim</label><input type="date" id="bFF"></div></div>' +
-        '<p class="pequeno">Tudo começa no nível 1. Nos primeiros dias, o plano traz o <b>simulado diagnóstico</b> para descobrir seu nível real em cada matéria.</p>',
-      botoes: [{ rot: 'Começar', pri: true, acao: function (cp) {
-        var s = st();
-        s.config.nome = cp.querySelector('#bNome').value.trim();
-        s.config.idioma = cp.querySelector('#bIdioma').value;
-        var fi = cp.querySelector('#bFI').value, ff = cp.querySelector('#bFF').value;
-        if (fi && ff && ff >= fi) s.config.ferias = [{ inicio: fi, fim: ff }];
-        s.configurado = true; s.inicio = P.hoje();
-        P.invalidarFuturo(s, P.hoje()); delete s.planos[P.hoje()]; s.semanas = {};
-        P.garantirPlano(s, P.hoje());
-        App.salvar(true); App.render();
-      } }]
-    });
-  };
+  /* O primeiro acesso (App.boasVindas) fica em js/perfil.js. */
 
   /* ============================== ROTEADOR =========================== */
   var ROTAS = [['inicio', 'Início'], ['hoje', 'Cronograma de hoje'], ['semana', 'Semana e plano'], ['conteudos', 'Conteúdos'], ['desempenho', 'Desempenho'], ['faculdade', 'Faculdade'], ['obras', 'Obras'], ['estrategia', 'Estratégia'], ['ajustes', 'Ajustes']];

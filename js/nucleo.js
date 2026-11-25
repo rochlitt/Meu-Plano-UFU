@@ -106,7 +106,7 @@
       (o.sub ? '<p class="muted">' + o.sub + '</p>' : '') + '<div class="corpo">' + (o.html || '') + '</div><div class="rodape"></div></div>';
     var rod = fundo.querySelector('.rodape'), corpo = fundo.querySelector('.corpo');
     function fechar() { fundo.remove(); document.removeEventListener('keydown', tecla); }
-    function tecla(e) { if (e.key === 'Escape') fechar(); }
+    function tecla(e) { if (e.key === 'Escape' && !o.fixo) fechar(); }
     (o.botoes || [{ rot: 'Fechar' }]).forEach(function (b) {
       var el = document.createElement('button');
       el.className = 'bt' + (b.pri ? ' pri' : '') + (b.perigo ? ' perigo' : '');
@@ -114,7 +114,7 @@
       el.onclick = function () { if (!b.acao || b.acao(corpo, fechar) !== false) fechar(); };
       rod.appendChild(el);
     });
-    fundo.addEventListener('mousedown', function (e) { if (e.target === fundo) fechar(); });
+    fundo.addEventListener('mousedown', function (e) { if (e.target === fundo && !o.fixo) fechar(); });
     document.addEventListener('keydown', tecla);
     document.body.appendChild(fundo);
     if (o.aoAbrir) o.aoAbrir(corpo, fechar);

@@ -37,6 +37,31 @@ async function cenario(browser, nome, preparar) {
   return erros;
 }
 
+// preenche o primeiro acesso como uma pessoa faria e confere o que foi salvo
+async function primeiroAcesso(browser, modo) {
+  var ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  var p = await ctx.newPage(), erros = [];
+  p.on('pageerror', function (e) { erros.push(e.message); });
+  await p.goto(url); await p.waitForSelector('.modal');
+  await p.check('input[name=pObj][value=' + modo + ']');
+  if (modo === 'transferencia') {
+    await p.fill('#pAtualNome', 'Direito'); await p.selectOption('#pAtualArea', 'sociais');
+    await p.fill('#pAlvoNome', 'Engenharia Civil'); await p.selectOption('#pAlvoArea', 'engenharias');
+    var aviso = await p.textContent('#pAfin');
+    if (!/áreas diferentes/.test(aviso)) erros.push('aviso de afinidade não apareceu');
+    await p.fill('#pData', '2027-08-15');
+  } else {
+    await p.selectOption('#pCursoV', 'cc');
+  }
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(300);
+  var c = await p.evaluate(function () { return { ed: App.st.config.edicao, ok: App.st.configurado, red: App.st.config.pesos.red, modal: !!document.querySelector('.modal') }; });
+  if (!c.ok || c.modal) erros.push('primeiro acesso não concluiu');
+  if (modo === 'transferencia' && c.ed !== 'transferencia-2027') erros.push('edição errada: ' + c.ed);
+  if (modo === 'vestibular' && c.red !== 3) erros.push('pesos de Ciência da Computação não aplicados');
+  await ctx.close();
+  return erros;
+}
+
 (async function () {
   if (capturas) fs.mkdirSync(capturas, { recursive: true });
   var browser = await chromium.launch();
@@ -57,6 +82,11 @@ async function cenario(browser, nome, preparar) {
     var erros = await cenario(browser, cenarios[i][0], cenarios[i][1]);
     console.log(cenarios[i][0] + ': ' + (erros.length ? 'ERROS\n  ' + erros.join('\n  ') : 'ok'));
     falhas += erros.length;
+  }
+  for (var m of ['vestibular', 'transferencia']) {
+    var e2 = await primeiroAcesso(browser, m);
+    console.log('primeiro acesso (' + m + '): ' + (e2.length ? 'ERROS\n  ' + e2.join('\n  ') : 'ok'));
+    falhas += e2.length;
   }
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
