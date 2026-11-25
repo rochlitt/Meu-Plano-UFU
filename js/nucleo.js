@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var P = window.Planejador, U = window.UFU;
-  var App = window.App = { P: P, U: U, VERSAO: '1.1' };
+  var App = window.App = { P: P, U: U, VERSAO: '2.0' };
   var CHAVE = 'meuPlanoUFU.v1';
 
   /* --------------------------- armazenamento ------------------------- */
@@ -35,7 +35,6 @@
   };
   window.addEventListener('beforeunload', function () { if (App.st) { try { localStorage.setItem(CHAVE, JSON.stringify(App.st)); } catch (e) { /* nada */ } } });
   App.CHAVE = CHAVE;
-  App.simboloTema = function () { return '✿'; };
 
   /* ------------------------------ utilidades ------------------------- */
   App.esc = function (s) {
@@ -79,10 +78,13 @@
     play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>',
     pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.5"/><rect x="13.5" y="5" width="4" height="14" rx="1.5"/></svg>',
     check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-    flor: '<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><g fill="#F5C0D3">' +
+    flor: '<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><g style="fill:var(--marca-1)">' +
       [0, 72, 144, 216, 288].map(function (a) { return '<ellipse cx="20" cy="10.5" rx="6.2" ry="9" transform="rotate(' + a + ' 20 20)"/>'; }).join('') +
-      '</g><circle cx="20" cy="20" r="5.2" fill="#C7366C"/></svg>',
-    estrela: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l3.6 11.4L39 21l-11.4 3.6L24 36l-3.6-11.4L9 21l11.4-3.6z" fill="#FADCE7"/><circle cx="38" cy="10" r="2" fill="#F5C0D3"/><circle cx="10" cy="36" r="1.6" fill="#F5C0D3"/></svg>'
+      '</g><circle cx="20" cy="20" r="5.2" style="fill:var(--marca-2)"/></svg>',
+    // marca dos temas Claro e Escuro: uma grade de teclas
+    teclas: '<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">' +
+      [[6, 6, 1], [16, 6, 2], [26, 6, 1], [6, 16, 2], [16, 16, 2], [26, 16, 2], [6, 26, 1], [16, 26, 2], [26, 26, 1]].map(function (q) { return '<rect x="' + q[0] + '" y="' + q[1] + '" width="8" height="8" rx="2" style="fill:var(--marca-' + q[2] + ')"/>'; }).join('') + '</svg>',
+    estrela: '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 6l3.6 11.4L39 21l-11.4 3.6L24 36l-3.6-11.4L9 21l11.4-3.6z" style="fill:var(--rosa-100)"/><circle cx="38" cy="10" r="2" style="fill:var(--rosa-200)"/><circle cx="10" cy="36" r="1.6" style="fill:var(--rosa-200)"/></svg>'
   };
 
   /* ------------------------------ toast e modal ---------------------- */
@@ -143,7 +145,7 @@
   });
 
   /* ------------------------------ gráficos --------------------------- */
-  var COR = '#C7366C', COR_FRACA = '#F5C0D3';
+  var COR = 'var(--acento-graf)', COR_FRACA = 'var(--acento-graf-fraco)';
   function arredBarra(x, y, w, h) {
     var r = Math.min(4, w / 2, h);
     if (h <= 0) return '';
@@ -171,7 +173,7 @@
     dados.forEach(function (d, i) {
       var cx = padL + banda * i + banda / 2, x = cx - bw / 2, yy = y(d.v), h = (H - padB) - yy;
       s += '<g data-dica="' + App.esc(d.dica || (d.rot + ': ' + d.v)) + '"><rect x="' + (cx - banda / 2) + '" y="' + padT + '" width="' + banda + '" height="' + (H - padB - padT) + '" fill="transparent"/>';
-      s += '<path d="' + arredBarra(x, yy, bw, h) + '" fill="' + (d.destaque === false ? COR_FRACA : (o.cor || COR)) + '"/></g>';
+      s += '<path d="' + arredBarra(x, yy, bw, h) + '" style="fill:' + (d.destaque === false ? COR_FRACA : (o.cor || COR)) + '"/></g>';
       s += '<text x="' + cx + '" y="' + (H - 6) + '" text-anchor="middle">' + App.esc(d.rot) + '</text>';
       if (d.rotulo) s += '<text class="val" x="' + cx + '" y="' + (yy - 6) + '" text-anchor="middle">' + App.esc(d.rotulo) + '</text>';
     });
@@ -191,9 +193,9 @@
       s += '<line class="grade-l" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + yy + '" y2="' + yy + '"/><text x="' + (padL - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + Math.round(max * f) + '</text>';
     });
     if (o.meta) { var ym = y(o.meta); s += '<line class="meta-l" x1="' + padL + '" x2="' + (W - padR) + '" y1="' + ym + '" y2="' + ym + '"/><text x="' + (W - padR) + '" y="' + (ym - 4) + '" text-anchor="end">' + App.esc(o.rotMeta || 'meta') + '</text>'; }
-    if (n > 1) s += '<polyline fill="none" stroke="' + COR + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + pontos.map(function (p, i) { return x(i) + ',' + y(p.v); }).join(' ') + '"/>';
+    if (n > 1) s += '<polyline fill="none" style="stroke:' + COR + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + pontos.map(function (p, i) { return x(i) + ',' + y(p.v); }).join(' ') + '"/>';
     pontos.forEach(function (p, i) {
-      s += '<g data-dica="' + App.esc(p.dica || (p.rot + ': ' + p.v)) + '"><circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="12" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="4.5" fill="' + COR + '" stroke="#fff" stroke-width="2"/></g>';
+      s += '<g data-dica="' + App.esc(p.dica || (p.rot + ': ' + p.v)) + '"><circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="12" fill="transparent"/><circle cx="' + x(i) + '" cy="' + y(p.v) + '" r="4.5" style="fill:' + COR + ';stroke:var(--branco)" stroke-width="2"/></g>';
       if (n <= 8 || i === 0 || i === n - 1) s += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + App.esc(p.rot) + '</text>';
     });
     var u = pontos[n - 1];
@@ -208,7 +210,7 @@
     dados.forEach(function (d) {
       var w = Math.max(0, Math.min(100, d.v / max * 100));
       h += '<span>' + App.esc(d.rot) + '</span><div class="trilho" data-dica="' + App.esc(d.dica || d.rot) + '">' +
-        (w > 0 ? '<span style="width:' + w + '%;background:' + (d.cor || COR) + '"></span>' : '<span style="width:2px;background:#F1E4EA"></span>') +
+        (w > 0 ? '<span style="width:' + w + '%;background:' + (d.cor || COR) + '"></span>' : '<span style="width:2px;background:var(--grade-graf)"></span>') +
         '</div><b class="pequeno" style="text-align:right">' + App.esc(d.rotulo != null ? d.rotulo : d.v) + '</b>';
     });
     return h + '</div>';
@@ -382,16 +384,16 @@
   function avisar(msg, prox) {
     fecharAlerta();
     clearInterval(piscar);
-    var tituloOrig = document.title.replace(/^✿ .*/, '') || 'Meu Plano UFU';
+    var tituloOrig = document.title.replace(/^(✿|•) .*/, '') || 'Meu Plano UFU';
     var a = document.createElement('div');
     a.className = 'alerta-fase'; a.id = 'alertaFase'; a.setAttribute('role', 'alert');
     var t = tm();
     var btn = t.estado === 'pausado' && t.fase === 'estudo' ? '<button class="bt pri" data-acao="timer-continuar">Começar estudo</button>' : '';
     var itemBtn = (t.item && prox === 'pausa') ? '<button class="bt" data-acao="concluir-do-timer">Concluir atividade</button>' : '';
-    a.innerHTML = App.icones.flor + '<div><b>' + App.esc(msg) + '</b>' + (t.item && prox === 'pausa' ? '<div class="pequeno muted">Terminou a atividade do cronograma? Marque como concluída.</div>' : '') + '</div>' + btn + itemBtn + '<button class="bt sutil" data-acao="fechar-alerta" aria-label="Fechar aviso">×</button>';
+    a.innerHTML = App.icones.marca() + '<div><b>' + App.esc(msg) + '</b>' + (t.item && prox === 'pausa' ? '<div class="pequeno muted">Terminou a atividade do cronograma? Marque como concluída.</div>' : '') + '</div>' + btn + itemBtn + '<button class="bt sutil" data-acao="fechar-alerta" aria-label="Fechar aviso">×</button>';
     document.body.appendChild(a);
     var n = 0;
-    piscar = setInterval(function () { document.title = (n++ % 2 ? '✿ ' + msg.split('!')[0] : tituloOrig); if (n > 20 || document.hasFocus()) { clearInterval(piscar); document.title = tituloOrig; } }, 900);
+    piscar = setInterval(function () { document.title = (n++ % 2 ? (App.simboloTema() || '•') + ' ' + msg.split('!')[0] : tituloOrig); if (n > 20 || document.hasFocus()) { clearInterval(piscar); document.title = tituloOrig; } }, 900);
     try { if (window.Notification && Notification.permission === 'granted' && !document.hasFocus()) new Notification('Meu Plano UFU', { body: msg }); } catch (e) { /* opcional */ }
   }
   function fecharAlerta() { var a = App.$('#alertaFase'); if (a) a.remove(); }
@@ -400,28 +402,39 @@
     try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { /* opcional */ }
   }
 
-  /* desenho da flor: uma pétala para cada 5 minutos */
+  /* desenho do cronômetro: uma pétala (tema Flor) ou uma tecla (outros temas) para cada 5 minutos */
   App.florSVG = function (fase, frac, n) {
     n = n || (fase === 'pausa' ? 4 : 10);
-    var cheio = fase === 'pausa' ? '#7B5CC4' : '#C7366C', vazio = fase === 'pausa' ? '#ECE5F8' : '#FBE3EC';
+    var cheio = fase === 'pausa' ? 'var(--timer-pausa)' : 'var(--timer-cheio)', vazio = fase === 'pausa' ? 'var(--timer-pausa-vazio)' : 'var(--timer-vazio)';
     var s = '<svg viewBox="0 0 200 200" aria-hidden="true">';
     var feitos = frac * n;
+    if (App.temaAtual && App.temaAtual() !== 'flor') {
+      var lado = fase === 'pausa' ? 34 : 24;
+      for (var k = 0; k < n; k++) {
+        var fk = Math.max(0, Math.min(1, feitos - k)), opk = fk >= 1 ? 1 : fk <= 0 ? 0 : 0.25 + 0.75 * fk;
+        var rect = '<rect x="' + (100 - lado / 2) + '" y="' + (22 - lado / 2 + 8) + '" width="' + lado + '" height="' + lado + '" rx="' + (lado / 4) + '" transform="rotate(' + (k * 360 / n) + ' 100 100)"';
+        s += rect + ' style="fill:' + vazio + '"/>';
+        if (opk > 0) s += rect + ' class="petala" style="fill:' + cheio + '" fill-opacity="' + opk.toFixed(2) + '"/>';
+      }
+      return s + '<circle cx="100" cy="100" r="50" style="fill:var(--timer-miolo)"/></svg>';
+    }
     var larg = fase === 'pausa' ? 26 : 15;
     for (var i = 0; i < n; i++) {
       var a = i * 360 / n;
       var f = Math.max(0, Math.min(1, feitos - i));
       var op = f >= 1 ? 1 : f <= 0 ? 0 : 0.25 + 0.75 * f;
       s += '<g transform="rotate(' + a + ' 100 100)">';
-      s += '<path d="M100 100 C ' + (100 - larg) + ' 76, ' + (100 - larg) + ' 34, 100 14 C ' + (100 + larg) + ' 34, ' + (100 + larg) + ' 76, 100 100 Z" fill="' + vazio + '"/>';
-      if (op > 0) s += '<path class="petala" d="M100 100 C ' + (100 - larg) + ' 76, ' + (100 - larg) + ' 34, 100 14 C ' + (100 + larg) + ' 34, ' + (100 + larg) + ' 76, 100 100 Z" fill="' + cheio + '" fill-opacity="' + op.toFixed(2) + '"/>';
+      s += '<path d="M100 100 C ' + (100 - larg) + ' 76, ' + (100 - larg) + ' 34, 100 14 C ' + (100 + larg) + ' 34, ' + (100 + larg) + ' 76, 100 100 Z" style="fill:' + vazio + '"/>';
+      if (op > 0) s += '<path class="petala" d="M100 100 C ' + (100 - larg) + ' 76, ' + (100 - larg) + ' 34, 100 14 C ' + (100 + larg) + ' 34, ' + (100 + larg) + ' 76, 100 100 Z" style="fill:' + cheio + '" fill-opacity="' + op.toFixed(2) + '"/>';
       s += '</g>';
     }
-    s += '<circle cx="100" cy="100" r="50" fill="#fff"/></svg>';
+    s += '<circle cx="100" cy="100" r="50" style="fill:var(--timer-miolo)"/></svg>';
     return s;
   };
   function mmss(ms) { var s = Math.ceil(ms / 1000), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   App.mmss = mmss;
   var ultimoDesenho = '';
+  T.redesenhar = function () { ultimoDesenho = ''; T.desenhar(); };
   T.desenhar = function () {
     var t = tm(), rest = T.restante(), dur = T.duracao(), frac = 1 - rest / dur;
     var txt = mmss(rest);

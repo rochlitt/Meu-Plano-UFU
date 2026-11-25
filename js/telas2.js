@@ -359,7 +359,7 @@
     var p = st().pendencias.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!p) return;
     App.modal({ titulo: 'Editar pendência', html: formPend(p), botoes: [{ rot: 'Cancelar' }, { rot: 'Salvar', pri: true, acao: function (c) { if (!salvarPend(c, p)) return false; replanejarPelaFaculdade(p); App.render(); App.toast('Pendência atualizada.'); } }] });
   };
-  A['pend-concluir'] = function (el) { var p = st().pendencias.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!p) return; p.feita = true; p.feitaEm = P.hoje(); replanejarPelaFaculdade(p); App.render(); App.toast('Pendência concluída ✿'); };
+  A['pend-concluir'] = function (el) { var p = st().pendencias.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!p) return; p.feita = true; p.feitaEm = P.hoje(); replanejarPelaFaculdade(p); App.render(); App.toast('Pendência concluída ' + App.simboloTema()); };
   A['pend-reabrir'] = function (el) { var p = st().pendencias.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!p) return; p.feita = false; replanejarPelaFaculdade(p); App.render(); };
   A['pend-excluir'] = function (el) {
     var id = el.getAttribute('data-id'), p = st().pendencias.filter(function (x) { return x.id === id; })[0];
@@ -565,6 +565,7 @@
     var dias = [1, 2, 3, 4, 5, 6, 0];
     var h = '<header class="cabeca"><div><p class="sauda">Preferências</p><h1>Ajustes</h1></div><div class="cabeca-acoes"><button class="bt pri" data-acao="salvar-ajustes">Salvar ajustes</button></div></header>';
     h += App.cartaoPerfil();
+    h += App.cartaoAparencia();
     h += '<div class="grade g2 secao"><div class="cartao"><h2>Você e a prova</h2>' +
       '<div class="linha-campos"><div class="campo"><label for="aNome">Como o app te chama</label><input type="text" id="aNome" value="' + esc(c.nome) + '"></div>' + (U.EDICAO.linguaEstrangeira ? '<div class="campo"><label for="aIdioma">Língua estrangeira</label><select id="aIdioma">' + U.EDICAO.linguaEstrangeira.map(function (x) { return '<option' + (c.idioma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' : '') + '</div>' +
       '<div class="linha-campos"><div class="campo"><label for="aProva">Data da prova</label><input type="date" id="aProva" value="' + c.dataProva + '"></div><div class="campo"><label for="aMeta">Meta diária de estudo para a prova (min)</label><input type="number" id="aMeta" min="30" max="600" value="' + c.metaDiariaMin + '"></div></div>' +
@@ -640,7 +641,7 @@
           App.confirmar('Restaurar backup', 'Os dados atuais serão substituídos pelos do arquivo "' + esc(f.name) + '".', 'Restaurar', function () {
             App.st = P.completarEstado(d);
             if (App.st.timer) { App.st.timer.estado = 'parado'; App.st.timer.fase = 'estudo'; App.st.timer.segIni = null; App.st.timer.item = ''; }
-            App.fecharAlerta(); App.salvar(true); S.proj = null; App.render(); App.toast('Backup restaurado.');
+            App.fecharAlerta(); App.salvar(true); S.proj = null; App.aplicarTema(); App.montarMarca(); App.render(); App.toast('Backup restaurado.');
           });
         } catch (e) { App.toast('Esse arquivo não parece um backup do Meu Plano UFU.'); }
       };
@@ -651,7 +652,7 @@
   A['apagar-tudo'] = function () {
     App.confirmar('Apagar todos os dados', 'Tem certeza? Níveis, sessões, questões, simulados, redações e pendências serão apagados deste computador.', 'Apagar tudo', function () {
       try { localStorage.removeItem(App.CHAVE); } catch (e) { /* nada */ }
-      App.st = P.novoEstado(); App.salvar(true);
+      App.st = P.novoEstado(); App.salvar(true); App.aplicarTema();
       if (location.hash !== '#/inicio') location.hash = '#/inicio'; else App.render();
       setTimeout(App.boasVindas, 60);
     });
@@ -668,7 +669,7 @@
     var main = App.$('#principal');
     var y = App._ultimaTela === v ? window.scrollY : 0;
     var focoId = App._ultimaTela === v && document.activeElement && main.contains(document.activeElement) ? document.activeElement.id : '';
-    try { main.innerHTML = V[v](); }
+    try { main.innerHTML = V[v](); if (v === 'ajustes' && App.desenharPrevias) App.desenharPrevias(); }
     catch (e) { console.error(e); main.innerHTML = '<div class="aviso">Algo deu errado ao montar esta tela: ' + esc(e.message) + '. Seus dados continuam salvos.</div>'; }
     App._ultimaTela = v;
     document.title = (ROTAS.filter(function (r) { return r[0] === v; })[0] || ['', ''])[1] + ' · Meu Plano UFU';
@@ -678,7 +679,7 @@
   };
   App.montarMarca = function () {
     var curso = App.nomeCurso();
-    App.$('#marca').innerHTML = App.icones.flor + '<div><strong>Meu Plano UFU</strong><span>' + esc(U.EDICAO.curto + (curso ? ' · ' + curso : '')) + '</span></div>';
+    App.$('#marca').innerHTML = App.icones.marca() + '<div><strong>Meu Plano UFU</strong><span>' + esc(U.EDICAO.curto + (curso ? ' · ' + curso : '')) + '</span></div>';
     App.$$('.nav a[data-v="obras"]').forEach(function (a) { a.classList.toggle('oculto', !U.OBRAS.length); });
   };
   function montarLateral() {
@@ -733,6 +734,7 @@
   }
   App.iniciar = function () {
     App.carregar();
+    App.aplicarTema();
     montarLateral();
     App.montarMarca();
     eventos();

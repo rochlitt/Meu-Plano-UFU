@@ -526,7 +526,7 @@
     Object.keys(pr.cobertura).forEach(function (k) { var c = pr.cobertura[k]; tot += c.total; n3 += c.n3; alta += c.alta; alta3 += c.alta3; });
     h += '<div class="grade g2 secao"><div class="cartao"><div class="cartao-titulo"><h2>Onde você deve chegar</h2><button class="bt p" data-acao="reprojetar">Recalcular</button></div>' +
       '<p>Se o ritmo atual se mantiver, até a prova <b>' + App.pct(alta3, alta) + '% dos conteúdos de prioridade alta</b> chegam ao nível 3 ou 4 (' + App.pct(n3, tot) + '% de todos os ' + tot + ' subtópicos).</p>' +
-      App.grafBarrasH(P.OBJETIVAS.map(function (k) { var c = pr.cobertura[k]; return { rot: App.disc(k).nome, v: App.pct(c.alta3, c.alta), max: 100, cor: '#C7366C', rotulo: App.pct(c.alta3, c.alta) + '%', dica: App.disc(k).nome + ': ' + c.alta3 + ' de ' + c.alta + ' conteúdos de prioridade alta no nível 3+ (' + c.n3 + ' de ' + c.total + ' no total)' }; }), { max: 100 }) +
+      App.grafBarrasH(P.OBJETIVAS.map(function (k) { var c = pr.cobertura[k]; return { rot: App.disc(k).nome, v: App.pct(c.alta3, c.alta), max: 100, cor: 'var(--acento-graf)', rotulo: App.pct(c.alta3, c.alta) + '%', dica: App.disc(k).nome + ': ' + c.alta3 + ' de ' + c.alta + ' conteúdos de prioridade alta no nível 3+ (' + c.n3 + ' de ' + c.total + ' no total)' }; }), { max: 100 }) +
       '<p class="pequeno muted" style="margin-top:10px">Prioridade alta no nível 3 ou mais, por matéria. A projeção supõe que você cumpra o plano e evolua no ritmo médio estimado. Ela é refeita todo dia com seus dados reais.</p></div>' +
       '<div class="cartao"><h2>Como aumentar a cobertura</h2><ul class="lista-simples">' +
       '<li>Nas férias da faculdade, 2 blocos de manhã aumentam bastante o que dá para cobrir. Cadastre as datas em Ajustes.</li>' +

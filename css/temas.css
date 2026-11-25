@@ -1,0 +1,165 @@
+/* ============================================================
+   Meu Plano UFU — temas
+   O tema Flor usa os valores de css/app.css. Aqui ficam o Claro e o
+   Escuro, que trocam as mesmas variáveis, e os ajustes para quando
+   há um fundo animado atrás do conteúdo (css/temas.css + js/temas.js).
+   ============================================================ */
+
+/* ---------------- Claro: neutro, barra lateral escura ---------------- */
+:root[data-tema="claro"] {
+  --petala: #F3F2EF;
+  --branco: #FFFFFF;
+  --rosa-50: #F1F0ED;
+  --rosa-100: #E7E5E0;
+  --rosa-200: #D4D1CA;
+  --rosa-300: #A8A49B;
+  --rosa-500: #1B1B1D;
+  --rosa-600: #000000;
+  --ameixa: #1B1B1D;
+  --ameixa-2: #5E5C57;
+  --ameixa-3: #9A978F;
+  --linha: #E3E1DC;
+  --linha-2: #EFEDE9;
+  --lilas-50: #EDF1F7;
+  --lilas-500: #4A6FA5;
+  --alerta: #A4521C; --alerta-bg: #FBF2E8; --alerta-borda: #EBCFB0; --alerta-tx: #6E3A12;
+  --sobre-acento: #FFFFFF;
+  --perigo: #A3352B; --perigo-borda: #E8C4BF;
+  --tag-cinza: #EFEDE9;
+  --feito-bg: #FAFAF8;
+  --linha-hover: #F7F6F3;
+  --grade-graf: #ECEAE5;
+  --veu: rgba(17, 17, 19, .35);
+  --sombra: 0 1px 0 rgba(0, 0, 0, .03), 0 8px 24px -20px rgba(0, 0, 0, .25);
+  --sombra-forte: rgba(0, 0, 0, .35);
+  --sombra-media: rgba(0, 0, 0, .25);
+  --toast-bg: #1B1B1D; --toast-tx: #FFFFFF;
+  --lateral-bg: #111113;
+  --lateral-borda: #1E1E21;
+  --lateral-tx: #ECEAE5;
+  --lateral-tx-2: #8E8B84;
+  --lateral-hover: #1C1C1F;
+  --lateral-ativo: #26262A;
+  --lateral-ativo-tx: #FFFFFF;
+  --marca-1: #5E5C57;
+  --marca-2: #ECEAE5;
+  --timer-cheio: #1B1B1D; --timer-vazio: #E7E5E0;
+  --timer-pausa: #4A6FA5; --timer-pausa-vazio: #DCE4EF;
+  --timer-miolo: #FFFFFF;
+  --acento-graf: #3F6B4E;
+  --acento-graf-fraco: #C9D8CD;
+  --fonte: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --raio-g: 14px;
+  --raio: 10px;
+  --raio-p: 8px;
+}
+
+/* ---------------- Escuro: azul-noite ---------------- */
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --petala: #0B0E15;
+  --branco: #141822;
+  --rosa-50: #1B2030;
+  --rosa-100: #232A3D;
+  --rosa-200: #2F3850;
+  --rosa-300: #4A5675;
+  --rosa-500: #E8EAF0;
+  --rosa-600: #FFFFFF;
+  --ameixa: #E8EAF0;
+  --ameixa-2: #A3A9B8;
+  --ameixa-3: #6C7387;
+  --linha: #252B3A;
+  --linha-2: #1C2130;
+  --lilas-50: #1C2236;
+  --lilas-500: #8FA8FF;
+  --n1-bg: #2A2340; --n2-bg: #382816; --n3-bg: #1A2944; --n4-bg: #163424;
+  --n1-tx: #CDBDF7; --n2-tx: #F5C08A; --n3-tx: #AFC8F7; --n4-tx: #A3E3BE;
+  --alerta: #F0A070; --alerta-bg: #2A1E17; --alerta-borda: #5A3A26; --alerta-tx: #F3C9A8;
+  --sobre-acento: #0B0E15;
+  --perigo: #FF8A80; --perigo-borda: #5A2A2A;
+  --tag-cinza: #1C2130;
+  --feito-bg: #11151D;
+  --linha-hover: #191E2A;
+  --grade-graf: #252B3A;
+  --veu: rgba(0, 0, 0, .55);
+  --sombra: 0 1px 0 rgba(0, 0, 0, .2), 0 10px 30px -20px rgba(0, 0, 0, .8);
+  --sombra-forte: rgba(0, 0, 0, .7);
+  --sombra-media: rgba(0, 0, 0, .6);
+  --toast-bg: #E8EAF0; --toast-tx: #0B0E15;
+  --lateral-bg: #07090D;
+  --lateral-borda: #151925;
+  --lateral-tx: #E8EAF0;
+  --lateral-tx-2: #7C8396;
+  --lateral-hover: #121621;
+  --lateral-ativo: #1B2030;
+  --lateral-ativo-tx: #FFFFFF;
+  --marca-1: #4A5675;
+  --marca-2: #E8EAF0;
+  --timer-cheio: #E8EAF0; --timer-vazio: #232A3D;
+  --timer-pausa: #8FA8FF; --timer-pausa-vazio: #1C2236;
+  --timer-miolo: #141822;
+  --acento-graf: #8FD3A8;
+  --acento-graf-fraco: #2C4A38;
+  --fonte: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --raio-g: 14px;
+  --raio: 10px;
+  --raio-p: 8px;
+}
+
+/* números em fonte mono nos temas neutros, como um painel */
+:root[data-tema="claro"] .contagem .rot,
+:root[data-tema="escuro"] .contagem .rot,
+:root[data-tema="claro"] .item .hora,
+:root[data-tema="escuro"] .item .hora { font-family: var(--mono); letter-spacing: -.02em; }
+:root[data-tema="claro"] .contagem .num,
+:root[data-tema="escuro"] .contagem .num { font-style: normal; }
+
+/* ---------------- fundo animado ---------------- */
+#fundoCena { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; display: block; }
+:root[data-fundo] body { background: transparent; }
+:root[data-fundo] .app { position: relative; z-index: 1; }
+/* textos que ficam direto sobre o fundo: cabeçalhos e títulos de seção */
+:root[data-fundo-tom="escuro"] .principal { --ameixa: #F4F2EE; --ameixa-2: #D2CFC8; --ameixa-3: #A8A59E; color: var(--ameixa); }
+:root[data-fundo-tom="claro"] .principal { --ameixa: #1B1B1D; --ameixa-2: #4E4C48; --ameixa-3: #7E7B74; color: var(--ameixa); }
+/* dentro das superfícies, o texto volta às cores do tema */
+:root[data-fundo] .principal :is(.cartao, .metricas, .itens, .navdata, .dia-col, .semana-proj, .tabela-wrap, .timer-item, .aviso, .destaque, .afinidade, .vazio, .bt, input, select, textarea, .chip, .tsimples, .seg, .fases, .estr article.texto) {
+  --ameixa: var(--tx-tema); --ameixa-2: var(--tx-tema-2); --ameixa-3: var(--tx-tema-3);
+}
+:root { --tx-tema: #4A2340; --tx-tema-2: #7D5574; --tx-tema-3: #A88AA0; }
+:root[data-tema="claro"] { --tx-tema: #1B1B1D; --tx-tema-2: #5E5C57; --tx-tema-3: #9A978F; }
+:root[data-tema="escuro"] { --tx-tema: #E8EAF0; --tx-tema-2: #A3A9B8; --tx-tema-3: #6C7387; }
+/* superfícies: texto nas cores do tema e um leve vidro para o fundo aparecer */
+:root[data-fundo] .principal :is(.cartao, .metricas, .itens, .navdata, .dia-col, .semana-proj, .tabela-wrap, .destaque, .vazio, .tsimples, .fases, .estr article.texto, .estr .indice) { color: var(--ameixa); }
+:root[data-fundo] .principal .cartao { background: color-mix(in srgb, var(--branco) 90%, transparent); backdrop-filter: blur(8px); }
+/* cabeçalho direto sobre a cena: contraste garantido */
+:root[data-fundo] .principal > .cabeca .contagem .num { color: var(--ameixa); }
+:root[data-fundo] .principal > .cabeca > div:first-child, :root[data-fundo] .principal > .cabeca > .contagem { padding: 8px 14px; border-radius: var(--raio); backdrop-filter: blur(10px); }
+:root[data-fundo-tom="escuro"] .principal > .cabeca > :is(div:first-child, .contagem) { background: rgba(5, 8, 16, .38); text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
+:root[data-fundo-tom="claro"] .principal > .cabeca > :is(div:first-child, .contagem) { background: rgba(255, 255, 255, .5); }
+:root[data-fundo] .principal > :is(section, .periodo) > h2 { display: inline-block; padding: 2px 10px; border-radius: var(--raio-p); backdrop-filter: blur(8px); }
+:root[data-fundo-tom="escuro"] .principal > :is(section, .periodo) > h2 { background: rgba(5, 8, 16, .38); }
+:root[data-fundo-tom="claro"] .principal > :is(section, .periodo) > h2 { background: rgba(255, 255, 255, .5); }
+/* o texto longo da Estratégia ganha uma superfície para continuar legível */
+:root[data-fundo] .estr article.texto { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio-g); padding: 22px 26px; box-shadow: var(--sombra); }
+:root[data-fundo] .estr .indice { background: var(--branco); border: 1px solid var(--linha); border-radius: var(--raio); padding: 10px 14px; --ameixa-2: var(--tx-tema-2); }
+
+/* ---------------- escolha de tema e fundo (Ajustes) ---------------- */
+.temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.tema-op { border: 1.5px solid var(--linha); border-radius: var(--raio); background: var(--branco); padding: 8px; cursor: pointer; text-align: left; font-weight: 700; font-size: 13px; color: var(--ameixa); display: flex; flex-direction: column; gap: 6px; }
+.tema-op:hover { border-color: var(--rosa-300); }
+.tema-op[aria-pressed="true"] { border-color: var(--rosa-500); box-shadow: 0 0 0 2px var(--rosa-100); }
+.tema-op .amostra { height: 46px; border-radius: calc(var(--raio) - 4px); display: grid; grid-template-columns: 26% 1fr; overflow: hidden; border: 1px solid rgba(127, 127, 127, .2); }
+.tema-op .amostra i { display: block; }
+.tema-op canvas { width: 100%; height: 64px; border-radius: calc(var(--raio) - 4px); display: block; background: #222; }
+.tema-op small { font-weight: 600; color: var(--ameixa-2); font-size: 11.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #fundoCena { opacity: .9; }
+}
+
+/* abas e filtros que ficam direto sobre a cena */
+:root[data-fundo] .principal > :is(.abas, .chips) { padding: 4px 8px 0; border-radius: var(--raio) var(--raio) 0 0; backdrop-filter: blur(10px); }
+:root[data-fundo-tom="escuro"] .principal > :is(.abas, .chips) { background: rgba(5, 8, 16, .38); }
+:root[data-fundo-tom="claro"] .principal > :is(.abas, .chips) { background: rgba(255, 255, 255, .55); }
+:root[data-fundo] .principal > .abas button.ativo { color: var(--ameixa); border-bottom-color: var(--ameixa); }
+:root[data-fundo] .principal :is(input, select, textarea, .chip:not(.ativo)) { color: var(--ameixa); }

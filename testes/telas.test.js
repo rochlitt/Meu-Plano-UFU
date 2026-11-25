@@ -69,6 +69,7 @@ async function primeiroAcesso(browser, modo) {
   var cenarios = [
     ['novo', null],
     ['legado', estadoLegado],
+    ['tema-escuro-com-fundo', function () { var s = estadoLegado(); s.config.tema = 'escuro'; s.config.fundo = 'peixes'; return s; }],
     ['transferencia', function () {
       var s = estadoLegado();
       s.config.edicao = 'transferencia-2027'; s.config.objetivo = 'transferencia'; s.config.dataProva = '2027-08-15';

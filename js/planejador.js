@@ -46,7 +46,10 @@
     metaDiariaMin: 200,
     autoProxima: false,
     som: true,
-    volume: 0.6
+    volume: 0.6,
+    tema: 'auto',          // auto, claro, escuro ou flor
+    fundo: 'nenhum',       // cena animada atrás do conteúdo
+    animarFundo: true
   };
 
   var OBJETIVAS = U.OBJETIVAS; // array vivo: muda quando a edição ativa muda
@@ -125,6 +128,7 @@
     var base = novoEstado();
     Object.keys(base).forEach(function (k) { if (st[k] === undefined) st[k] = base[k]; });
     var legado = st.config && !st.config.edicao && st.configurado;
+    if (legado && st.config.tema === undefined) st.config.tema = 'flor'; // mantém o visual de quem já usava
     Object.keys(PADRAO).forEach(function (k) { if (st.config[k] === undefined || (k === 'edicao' && !st.config[k])) st.config[k] = JSON.parse(JSON.stringify(PADRAO[k])); });
     if (legado) {
       // dados da versão 1.x: vestibular 2027-2, Ciência da Computação

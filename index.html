@@ -8,6 +8,16 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%23F5C0D3'%3E%3Cellipse cx='20' cy='10.5' rx='6.2' ry='9'/%3E%3Cellipse cx='20' cy='10.5' rx='6.2' ry='9' transform='rotate(72 20 20)'/%3E%3Cellipse cx='20' cy='10.5' rx='6.2' ry='9' transform='rotate(144 20 20)'/%3E%3Cellipse cx='20' cy='10.5' rx='6.2' ry='9' transform='rotate(216 20 20)'/%3E%3Cellipse cx='20' cy='10.5' rx='6.2' ry='9' transform='rotate(288 20 20)'/%3E%3C/g%3E%3Ccircle cx='20' cy='20' r='5.2' fill='%23C7366C'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/fontes.css">
   <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/temas.css">
+  <meta name="theme-color" content="#FFF5F8">
+  <script>
+    /* aplica o último tema antes de desenhar a página, para não piscar */
+    try {
+      var tm = JSON.parse(localStorage.getItem('meuPlanoUFU.tema') || 'null');
+      var tt = tm && tm.tema ? tm.tema : (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
+      document.documentElement.setAttribute('data-tema', tt);
+    } catch (e) { /* sem armazenamento: o app aplica o tema ao carregar */ }
+  </script>
 </head>
 <body>
   <div class="app">
@@ -33,6 +43,7 @@
   <script src="js/telas.js"></script>
   <script src="js/telas2.js"></script>
   <script src="js/perfil.js"></script>
+  <script src="js/temas.js"></script>
   <script>
     App.iniciar();
   </script>
