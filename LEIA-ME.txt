@@ -1,0 +1,120 @@
+﻿MEU PLANO UFU
+Painel de estudos para o Vestibular UFU 2027-2 (Ciência da Computação)
+=====================================================================
+
+O app roda no seu computador, sem internet. Os dados ficam salvos no
+próprio computador, no navegador Microsoft Edge (que já vem no Windows).
+
+
+INSTALAR (uma vez só, 1 minuto)
+-------------------------------
+1. Extraia o arquivo .zip numa pasta definitiva, por exemplo
+   Documentos\MeuPlanoUFU. Não deixe dentro da pasta Downloads, que às
+   vezes é limpa.
+
+2. Dê dois cliques em "Criar atalho na Area de Trabalho.bat".
+   Se aparecer "O Windows protegeu o computador", clique em
+   "Mais informações" e depois em "Executar assim mesmo". O script só cria
+   o atalho; o código dele está em ferramentas\criar-atalho.ps1.
+
+3. Pronto: abra pelo atalho "Meu Plano UFU" (a florzinha rosa) na Área de
+   Trabalho ou no menu Iniciar. Ele abre numa janela própria, sem barra
+   de endereço, como um aplicativo.
+
+ATUALIZAR PARA UMA VERSÃO NOVA (seus dados continuam)
+------------------------------------------------------
+1. Por segurança, faça um backup: Ajustes > Salvar backup.
+2. Feche o app.
+3. Extraia o novo .zip POR CIMA da pasta antiga, substituindo os arquivos.
+4. Abra pelo mesmo atalho. Os dados ficam no Edge, não nos arquivos,
+   então nada se perde. Se algo sumir: Ajustes > Restaurar backup.
+
+TAMANHO DA INTERFACE
+--------------------
+O layout se ajusta sozinho à janela (tela cheia, meia tela, notebook com
+escala de 125% ou 150%). Para deixar tudo maior ou menor: Ctrl + (aumenta),
+Ctrl - (diminui), Ctrl 0 (volta ao normal). O Edge lembra a escolha.
+
+Outras formas de abrir: dois cliques em "Abrir Meu Plano UFU.bat", ou abrir
+o arquivo index.html no Edge.
+
+
+CUIDADOS COM OS DADOS
+---------------------
+- Abra sempre pelo atalho (mesmo navegador). Se abrir o index.html no
+  Chrome, por exemplo, ele começa vazio, porque cada navegador guarda seus
+  próprios dados.
+- Não use "Limpar dados de navegação > Cookies e dados de sites" no Edge:
+  isso apaga os dados do app.
+- Faça backup toda semana: Ajustes > Salvar backup. Gera um arquivo .json
+  na pasta Downloads. Guarde no Google Drive ou num pendrive.
+  O próprio painel avisa quando faz mais de 7 dias.
+- Se mudar a pasta de lugar ou trocar de computador: Ajustes > Restaurar
+  backup.
+
+
+O DIA A DIA
+-----------
+1. Abra o app. O "Cronograma de hoje" já vem pronto: manhã da faculdade,
+   tarde da UFU (13h às 17h30, em ciclos Animodoro de 50/20 min).
+2. Em cada atividade, toque em "Iniciar": o cronômetro já sai com a
+   disciplina certa. "Como fazer" mostra o passo a passo do método.
+3. Ao terminar, toque em "Concluir" e informe questões, acertos e o nível
+   do conteúdo. Isso é o que faz o plano se adaptar a você.
+4. Não deu? "Não consegui". O conteúdo continua na fila, sem acumular.
+5. Cadastre trabalhos e provas em "Faculdade": as manhãs se organizam
+   sozinhas até o prazo.
+6. Nos primeiros dias vem o simulado diagnóstico (prova UFU 2026/2).
+   Registre os acertos e marque em "Conteúdos" o que você já domina de
+   Matemática.
+
+
+A "IA" DO APP
+-------------
+O cronograma é montado por um motor de planejamento adaptativo que roda no
+computador: sem internet, sem custo, sem conta. Ele refaz o plano todos os
+dias ao abrir o app e explica cada mudança (botão "Por quê?" e a aba
+"Decisões do planejador", na tela Semana).
+
+Ele considera: pesos do curso, questões por matéria, seus níveis (1 a 4),
+seus acertos das últimas 3 semanas, revisões vencidas, atividades feitas ou
+não, pendências e provas da faculdade e a fase da preparação.
+
+Não foi usada nenhuma API de IA paga. Uma integração assim exigiria
+internet e uma chave de API com cobrança por uso (assinaturas como o
+ChatGPT Plus não incluem acesso à API). Se quiser uma segunda opinião,
+use Estratégia > "Exportar resumo para uma IA de chat" e cole o texto em
+qualquer chat gratuito.
+
+
+CONFIRA NO PORTAL SELEÇÃO (portalselecao.ufu.br)
+------------------------------------------------
+- Edital DIRPS nº 52/2026: prova em 04/04/2027, 65 questões + redação.
+- Obras 2027/2: Uma vida em segredo (Autran Dourado), Invenção e memória
+  (Lygia Fagundes Telles), Auto do frade (João Cabral de Melo Neto),
+  O amor acaba (Paulo Mendes Campos), Coral e outros poemas (Sophia de
+  Mello Breyner Andresen).
+- Pesos: o app usa os pesos de Ciência da Computação do Quadro de Pesos
+  2026/2 (Matemática 3; Física, Química e Biologia 2; Redação 3; demais 1).
+  Confira o quadro de 2027-2 e, se mudar, ajuste em Ajustes > Pesos.
+- Conteúdos: a tabela segue o programa oficial publicado no Guia do
+  Vestibular UFU 2026, estável há várias edições. Se o documento de
+  2027-2 trouxer algo novo, use Conteúdos > Adicionar conteúdo.
+
+
+ARQUIVOS (código-fonte completo)
+--------------------------------
+index.html              estrutura da página
+css/app.css             visual (rosa e branco)
+css/fontes.css          fontes Fraunces e Nunito embutidas (licença SIL OFL 1.1)
+js/dados.js             edital: disciplinas, 684 subtópicos, obras, redação
+js/planejador.js        motor de planejamento (distribuição, revisões, faculdade)
+js/nucleo.js            armazenamento, gráficos, cronômetro Animodoro, som
+js/telas.js             painel, cronograma de hoje, semana
+js/telas2.js            conteúdos, desempenho, faculdade, obras, estratégia, ajustes
+img/flor.ico            ícone do atalho
+ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
+
+Para mudar algo no código: edite os arquivos num editor de texto (por
+exemplo, o VS Code) e recarregue o app com Ctrl+R. Nada precisa ser
+compilado.
