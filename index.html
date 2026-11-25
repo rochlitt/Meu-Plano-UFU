@@ -16,23 +16,33 @@
       var tm = JSON.parse(localStorage.getItem('meuPlanoUFU.tema') || 'null');
       var tt = tm && tm.tema ? tm.tema : (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro');
       document.documentElement.setAttribute('data-tema', tt);
+      /* coluna lateral: como a pessoa deixou; sem escolha, recolhida em janelas médias */
+      var mn = localStorage.getItem('meuPlanoUFU.menu');
+      if (mn === '1' || (mn !== '0' && matchMedia('(max-width: 1199px)').matches)) document.documentElement.classList.add('menu-recolhido');
     } catch (e) { /* sem armazenamento: o app aplica o tema ao carregar */ }
   </script>
 </head>
 <body>
   <div class="app">
-    <aside class="lateral" aria-label="Navegação">
+    <aside class="lateral" id="lateral" aria-label="Navegação">
       <div class="marca" id="marca"></div>
       <nav class="nav" id="nav"></nav>
-      <div class="mini-timer oculto" id="miniTimer" role="button" tabindex="0" aria-label="Abrir o cronômetro">
-        <div class="t">00:00</div>
-        <div class="r"></div>
+      <div class="lateral-pe">
+        <div class="rodape-lateral">Funciona sem internet. Dados salvos neste computador.</div>
+        <div class="mini-timer oculto" id="miniTimer" role="button" tabindex="0" aria-label="Abrir o cronômetro">
+          <div class="t">00:00</div>
+          <div class="r"></div>
+        </div>
+        <button class="recolher" id="recolherMenu" type="button" aria-controls="lateral" aria-expanded="true" aria-label="Recolher menu" title="Recolher menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="seta" d="M16 9.5 13.5 12l2.5 2.5"/></svg>
+          <span>Recolher menu</span>
+        </button>
       </div>
-      <div class="rodape-lateral">Funciona sem internet. Dados salvos neste computador.</div>
     </aside>
     <main class="principal" id="principal" tabindex="-1"></main>
   </div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
+  <div class="menu-dica" id="menuDica" role="tooltip" hidden></div>
 
   <script src="js/dados.js"></script>
   <!-- edições: uma por processo seletivo. A primeira da lista é a padrão. -->
@@ -44,6 +54,7 @@
   <script src="js/telas2.js"></script>
   <script src="js/perfil.js"></script>
   <script src="js/temas.js"></script>
+  <script src="js/lateral.js"></script>
   <script>
     App.iniciar();
   </script>

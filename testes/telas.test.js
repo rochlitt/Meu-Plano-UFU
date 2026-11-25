@@ -1,8 +1,9 @@
 /* Teste das telas no navegador (precisa do Playwright com Chromium):
    node testes/telas.test.js [pasta-para-capturas]
-   Abre o app em três situações (primeiro acesso, dados da versão 1.x e
-   edição de transferência), passa por todas as telas e falha se aparecer
-   algum erro no console ou a mensagem "Algo deu errado". */
+   Abre o app em várias situações (primeiro acesso, dados da versão 1.x,
+   tema escuro com fundo e edição de transferência), passa por todas as telas
+   e falha se aparecer algum erro no console ou a mensagem "Algo deu errado".
+   Também mede a coluna lateral quadro a quadro ao recolher e abrir. */
 'use strict';
 var path = require('path'), fs = require('fs');
 var chromium = require('playwright').chromium;
@@ -62,6 +63,67 @@ async function primeiroAcesso(browser, modo) {
   return erros;
 }
 
+// mede a coluna lateral a cada quadro da animação de recolher/abrir
+function medirQuadros(ms) {
+  return new Promise(function (ok) {
+    var q = [], t0 = performance.now();
+    function R(e) { var b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }
+    function passo() {
+      q.push({
+        t: performance.now() - t0,
+        lat: R(document.querySelector('.lateral'))[2],
+        rolagem: document.documentElement.scrollWidth > innerWidth,
+        itens: Array.prototype.map.call(document.querySelectorAll('.nav a:not(.oculto), #recolherMenu'), function (a) { return { a: R(a), svg: R(a.querySelector('svg')), span: R(a.querySelector('span'))[3] }; }),
+        marca: R(document.querySelector('.marca svg')).concat(R(document.querySelector('.marca > div'))[3]),
+        rodape: R(document.querySelector('.rodape-lateral'))
+      });
+      if (performance.now() - t0 < ms) requestAnimationFrame(passo); else ok(q);
+    }
+    requestAnimationFrame(passo);
+  });
+}
+
+// recolher e abrir: só a largura muda; nada quebra de linha nem sai do lugar
+async function colunaLateral(browser) {
+  var ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  var p = await ctx.newPage(), erros = [];
+  p.on('pageerror', function (e) { erros.push(e.message); });
+  // sem addInitScript: ele mexe no armazenamento a cada carregamento e atrapalha a conferência da escolha salva
+  await p.goto(url + '#/inicio'); await p.waitForTimeout(300);
+  await p.evaluate(function () { App.st.configurado = true; App.salvar(true); document.querySelectorAll('.fundo-modal').forEach(function (m) { m.remove(); }); window.medir = eval('(' + arguments[0] + ')'); }, medirQuadros.toString());
+  for (var ida of [true, false]) {
+    var q = await p.evaluate(function () { var m = window.medir(420); document.getElementById('recolherMenu').click(); return m; });
+    var b0 = q[0], nome = ida ? 'recolher' : 'abrir', perto = function (a, b) { return Math.abs(a - b) < 0.6; };
+    q.forEach(function (f, i) {
+      var onde = nome + ', quadro ' + i + ' (coluna com ' + Math.round(f.lat) + 'px): ';
+      if (f.rolagem) erros.push(onde + 'rolagem horizontal na página');
+      f.itens.forEach(function (it, k) {
+        var b = b0.itens[k];
+        if (!perto(it.a[1], b.a[1]) || !perto(it.a[3], b.a[3])) erros.push(onde + 'item ' + k + ' mudou de altura ou posição');
+        if (!perto(it.svg[0], b.svg[0]) || !perto(it.svg[1], b.svg[1])) erros.push(onde + 'ícone ' + k + ' saiu do lugar');
+        if (it.span > 26) erros.push(onde + 'texto do item ' + k + ' quebrou de linha');
+      });
+      if (!perto(f.marca[0], b0.marca[0]) || !perto(f.marca[1], b0.marca[1]) || !perto(f.marca[4], b0.marca[4])) erros.push(onde + 'marca se mexeu ou o texto dela mudou de linhas');
+      if (!perto(f.rodape[1], b0.rodape[1]) || !perto(f.rodape[3], b0.rodape[3])) erros.push(onde + 'aviso do rodapé mudou de linhas');
+    });
+    var fim = q[q.length - 1].lat;
+    if (Math.round(fim) !== (ida ? 71 : 236)) erros.push(nome + ': largura final ' + fim);
+    if (q.length < 8) erros.push(nome + ': sem animação (' + q.length + ' quadros)');
+    await p.waitForTimeout(100);
+  }
+  // recolhida, o nome aparece ao lado do ícone
+  await p.click('#recolherMenu'); await p.waitForTimeout(400);
+  await p.hover('.nav a[data-v="faculdade"]'); await p.waitForTimeout(150);
+  var dica = await p.evaluate(function () { var d = document.getElementById('menuDica'); return d.hidden ? '' : d.textContent; });
+  if (dica !== 'Faculdade') erros.push('dica da coluna recolhida: "' + dica + '"');
+  // outra janela abre como a pessoa deixou, já recolhida e sem animar
+  var p2 = await ctx.newPage(); await p2.goto(url + '#/inicio'); await p2.waitForTimeout(300);
+  var r = await p2.evaluate(function () { return { rec: document.documentElement.classList.contains('menu-recolhido'), w: Math.round(document.querySelector('.lateral').getBoundingClientRect().width), aria: document.getElementById('recolherMenu').getAttribute('aria-expanded') }; });
+  if (!r.rec || r.w !== 71 || r.aria !== 'false') erros.push('a escolha não ficou salva: ' + JSON.stringify(r));
+  await ctx.close();
+  return erros;
+}
+
 (async function () {
   if (capturas) fs.mkdirSync(capturas, { recursive: true });
   var browser = await chromium.launch();
@@ -89,6 +151,9 @@ async function primeiroAcesso(browser, modo) {
     console.log('primeiro acesso (' + m + '): ' + (e2.length ? 'ERROS\n  ' + e2.join('\n  ') : 'ok'));
     falhas += e2.length;
   }
+  var e3 = await colunaLateral(browser);
+  console.log('coluna lateral (recolher e abrir): ' + (e3.length ? 'ERROS\n  ' + e3.slice(0, 10).join('\n  ') : 'ok'));
+  falhas += e3.length;
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
   console.log('TODAS AS TELAS OK');

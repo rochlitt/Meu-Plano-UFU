@@ -39,6 +39,13 @@ Ctrl - (diminui), Ctrl 0 (volta ao normal). O Edge lembra a escolha.
 Outras formas de abrir: dois cliques em "Abrir Meu Plano UFU.bat", ou abrir
 o arquivo index.html no Edge.
 
+COLUNA LATERAL
+--------------
+O botão "Recolher menu", no pé da coluna, deixa só os ícones e dá mais
+espaço para o conteúdo; o mesmo botão abre de novo. Recolhida, o nome de
+cada item aparece ao passar o mouse. O app lembra a escolha. Em janelas
+com menos de 1200 px de largura, ela já começa recolhida.
+
 
 CUIDADOS COM OS DADOS
 ---------------------
@@ -156,6 +163,7 @@ js/telas.js             painel, cronograma de hoje, semana
 js/telas2.js            conteúdos, desempenho, faculdade, obras, estratégia, ajustes
 js/perfil.js            primeiro acesso, prova e curso, afinidade da transferência
 js/temas.js             temas e fundos animados (canvas)
+js/lateral.js           coluna lateral: recolher e abrir
 img/flor.ico            ícone do atalho
 ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
 testes/                 testes do planejador (node) e das telas (Playwright)
