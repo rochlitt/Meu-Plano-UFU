@@ -13,7 +13,7 @@
     var s = st(), tops = P.todosTopicos(s);
     var tot = [0, 0, 0, 0, 0];
     tops.lista.forEach(function (t) { tot[P.nivel(s, t.id)]++; });
-    var h = '<header class="cabeca"><div><p class="sauda">Edital Vestibular UFU 2027-2</p><h1>Conteúdos do edital</h1></div><div class="cabeca-acoes"><button class="bt p" data-acao="add-topico">Adicionar conteúdo</button></div></header>';
+    var h = '<header class="cabeca"><div><p class="sauda">' + esc(U.EDICAO.nome) + '</p><h1>Conteúdos do edital</h1></div><div class="cabeca-acoes"><button class="bt p" data-acao="add-topico">Adicionar conteúdo</button></div></header>';
     h += '<div class="resumo-niveis" id="resumoNiveis">' + resumoNiveis(tot, tops.lista.length) + '</div>';
     h += '<div class="chips secao" role="tablist">' + ['todas'].concat(P.OBJETIVAS).map(function (k) {
       var nome = k === 'todas' ? 'Todas' : App.disc(k).nome;
@@ -98,7 +98,7 @@
   };
   A['add-topico'] = function () {
     App.modal({
-      titulo: 'Adicionar conteúdo', sub: 'Use se o programa oficial de 2027-2 trouxer algo que não está na tabela.',
+      titulo: 'Adicionar conteúdo', sub: 'Use se o programa oficial da edição trouxer algo que não está na tabela.',
       html: '<div class="linha-campos"><div class="campo"><label for="nDisc">Disciplina</label><select id="nDisc">' + App.opcoesDisc(S.contDisc !== 'todas' ? S.contDisc : 'mat', { semRed: true }) + '</select></div><div class="campo"><label for="nPrio">Prioridade</label><select id="nPrio"><option value="A">Alta</option><option value="M" selected>Média</option><option value="B">Baixa</option></select></div></div>' +
         '<div class="campo"><label for="nCont">Conteúdo (grupo)</label><input type="text" id="nCont"></div><div class="campo"><label for="nSub">Subtópico</label><input type="text" id="nSub"></div><div class="campo"><label for="nObs">Observações</label><input type="text" id="nObs"></div>',
       botoes: [{ rot: 'Cancelar' }, { rot: 'Adicionar', pri: true, acao: function (c) {
@@ -369,15 +369,16 @@
   /* ================================= OBRAS =========================== */
   V.obras = function () {
     var s = st(), atual = P.obraAtual(s);
-    var h = '<header class="cabeca"><div><p class="sauda">Literatura: 5 questões</p><h1>Obras de leitura obrigatória</h1></div></header>';
-    h += '<p class="texto muted">Lista oficial do Vestibular UFU 2027/2. A ordem abaixo é a sugerida pelo plano: uma obra por vez, com um bloco semanal de leitura e leitura opcional no fim de semana, para terminar todas até o início de março e usar o mês para revisão.</p>';
-    P.ORDEM_OBRAS.forEach(function (id, i) {
+    var h = '<header class="cabeca"><div><p class="sauda">Literatura: ' + U.disc('lit').q + ' questões</p><h1>Obras de leitura obrigatória</h1></div></header>';
+    if (!U.OBRAS.length) return h + '<div class="vazio">A edição ativa (' + esc(U.EDICAO.nome) + ') não tem obras de leitura obrigatória.</div>';
+    h += '<p class="texto muted">Lista oficial do ' + esc(U.EDICAO.nome) + '. A ordem abaixo é a sugerida pelo plano: uma obra por vez, com um bloco semanal de leitura e leitura opcional no fim de semana, para terminar todas cerca de um mês antes da prova e usar esse mês para revisão.</p>';
+    P.ordemObras().forEach(function (id, i) {
       var o = U.OBRAS.filter(function (x) { return x.id === id; })[0], x = s.obras[id] || {};
       var pct = x.total ? App.pct(x.lidas || 0, x.total) : 0;
       h += '<div class="cartao secao obra"><div><p class="pequeno muted" style="margin:0 0 4px">' + (i + 1) + 'ª da fila · ' + esc(o.genero) + (id === atual ? ' · <b style="color:var(--rosa-600)">lendo agora</b>' : x.concluida ? ' · concluída' : '') + '</p><h2>' + esc(o.titulo) + '</h2><div class="autor">' + esc(o.autor) + '</div>' +
         '<div class="campo"><label for="on-' + id + '">Anotações: personagens ou eu lírico, temas, trechos marcantes</label><textarea id="on-' + id + '" data-campo="obra-notas" data-id="' + id + '">' + esc(x.notas || '') + '</textarea></div></div>' +
         '<div><div class="linha-campos"><div class="campo"><label for="ot-' + id + '">Páginas da sua edição</label><input type="number" min="1" id="ot-' + id + '" data-campo="obra-total" data-id="' + id + '" value="' + (x.total || '') + '"></div><div class="campo"><label for="ol-' + id + '">Páginas lidas</label><input type="number" min="0" id="ol-' + id + '" data-campo="obra-lidas" data-id="' + id + '" value="' + (x.lidas || 0) + '"></div></div>' +
-        '<div class="barra"><span style="width:' + pct + '%"></span></div><p class="pequeno muted" style="margin-top:6px">' + (x.total ? pct + '% lido' : 'Informe o total de páginas para acompanhar') + ' · meta: terminar até ' + App.dataCurta(P.METAS_OBRAS[id]) + '</p>' +
+        '<div class="barra"><span style="width:' + pct + '%"></span></div><p class="pequeno muted" style="margin-top:6px">' + (x.total ? pct + '% lido' : 'Informe o total de páginas para acompanhar') + ' · meta: terminar até ' + App.dataCurta(P.metaObra(id)) + '</p>' +
         '<label class="check"><input type="checkbox" data-campo="obra-concluida" data-id="' + id + '"' + (x.concluida ? ' checked' : '') + '> Leitura concluída</label></div></div>';
     });
     return h;
@@ -389,65 +390,113 @@
   C['obra-concluida'] = function (el) { var o = obra(el.getAttribute('data-id')); o.concluida = el.checked; if (el.checked) P.mudarNivel(st(), 'lit.obra.' + el.getAttribute('data-id') + '.leitura', Math.max(3, P.nivel(st(), 'lit.obra.' + el.getAttribute('data-id') + '.leitura')), P.hoje()); App.salvar(); App.render(); };
 
   /* =============================== ESTRATÉGIA ======================== */
+  App.nomeCurso = function () { var c = st().config.curso; return c && c.nome ? c.nome : ''; };
+  function hora(h) { return String(h).replace(':00', 'h').replace(':', 'h'); }
+  function listaNomes(ks) {
+    var n = ks.map(function (k) { return App.disc(k).nome; });
+    return n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1] : n[0];
+  }
+  /* Estratégia por grupo de matérias: só entram as matérias da edição ativa,
+     ordenadas pelo peso no curso × número de questões. */
+  function itensEstrategia(s) {
+    var c = s.config, ed = U.EDICAO, obj = P.OBJETIVAS;
+    if (ed.tipo === 'transferencia') {
+      return ['<li><b>Língua Portuguesa (' + U.disc('por').q + ' questões, toda a prova objetiva):</b> interpretação de texto, gramática em contexto, coesão e argumentação. O melhor treino são provas anteriores de transferência da UFU e as questões de Português dos vestibulares da UFU.</li>'];
+    }
+    var grupos = [
+      { ks: ['mat'], txt: c.baseMatematica ? 'você marcou que tem boa base: menos teoria, mais questões no estilo UFU para virar pontos garantidos. Marque no nível 3 o que já domina, para o tempo ir para onde falta.' : 'pelos pré-requisitos (frações e potências antes de funções), com muita prática de questões. É uma das matérias com mais questões na prova.' },
+      { ks: ['fis', 'qui', 'bio'], txt: 'sempre pelos pré-requisitos (vetores antes de Leis de Newton, mol antes de estequiometria, citologia antes de genética).' },
+      { ks: ['por'], txt: 'interpretação, argumentação e gramática em contexto. Melhora com prática regular, e ajuda a redação.' },
+      { ks: ['lit'], txt: U.OBRAS.length ? 'as ' + U.OBRAS.length + ' obras são lidas cedo, uma por vez.' : 'leitura e análise de textos literários.' },
+      { ks: ['his', 'geo', 'fil', 'soc', 'lin'], nome: 'Humanas e língua estrangeira', txt: 'sessões regulares, focadas nos conteúdos de prioridade alta.' }
+    ];
+    var itens = [];
+    grupos.forEach(function (g) {
+      var ks = g.ks.filter(function (k) { return obj.indexOf(k) >= 0; });
+      if (!ks.length) return;
+      var q = 0, valor = 0, ps = {};
+      ks.forEach(function (k) { q += U.disc(k).q; valor += (c.pesos[k] || 1) * U.disc(k).q; ps[c.pesos[k] || 1] = 1; });
+      var pesos = Object.keys(ps).sort(function (a, b) { return b - a; });
+      var rot = (pesos.length === 1 ? 'peso ' + pesos[0] : 'pesos ' + pesos.join(' a ')) + ', ' + q + ' questões';
+      itens.push({ v: valor, h: '<li><b>' + esc(g.nome || listaNomes(ks)) + ' (' + rot + '):</b> ' + g.txt + '</li>' });
+    });
+    itens.sort(function (a, b) { return b.v - a.v; });
+    return itens.map(function (x) { return x.h; });
+  }
+
   V.estrategia = function () {
-    var s = st(), cap = P.capacidade(s), c = s.config;
+    var s = st(), cap = P.capacidade(s), c = s.config, ed = U.EDICAO, PR = ed.prova, R = U.REDACAO;
+    var transf = ed.tipo === 'transferencia';
     var blocosDia = P.blocos(s, P.hoje()).filter(function (b) { return b.per === 'tarde'; }).length || 4;
-    var pesos = c.pesos;
+    var pesos = c.pesos, curso = App.nomeCurso();
     var linhasPeso = P.OBJETIVAS.map(function (k) { return { k: k, q: U.disc(k).q, p: pesos[k] }; });
-    var simDatas = P.datasSimuladoCompleto(s).map(App.dataCurta).join(', ');
-    var h = '<header class="cabeca"><div><p class="sauda">Planejamento</p><h1>Estratégia de preparação</h1></div><div class="cabeca-acoes"><button class="bt" data-acao="resumo-ia">Exportar resumo para uma IA de chat</button></div></header>';
+    var simDatas = P.datasSimuladoCompleto(s).map(App.dataCurta).join(', ') || 'nenhum até a prova';
+    var secoes = [['e1', 'Sua situação'], ['e2', transf ? 'A prova' : 'A prova e os pesos']];
+    if (transf) secoes.push(['e2b', 'Requisitos']);
+    secoes = secoes.concat([['e3', 'Estratégia geral'], ['e4', 'Método de estudo'], ['e5', 'Rotina e cronograma'], ['e6', 'Revisões'], ['e7', 'Simulados e redação'], ['e8', 'Como a IA do app decide'], ['e9', 'Fontes']]);
+    var h = '<header class="cabeca"><div><p class="sauda">' + esc(ed.nome) + '</p><h1>Estratégia de preparação</h1></div><div class="cabeca-acoes"><button class="bt" data-acao="resumo-ia">Exportar resumo para uma IA de chat</button></div></header>';
     h += '<div class="grade estr"><nav class="indice" aria-label="Seções">' +
-      [['e1', 'Sua situação'], ['e2', 'A prova e os pesos'], ['e3', 'Estratégia geral'], ['e4', 'Método de estudo'], ['e5', 'Rotina e cronograma'], ['e6', 'Revisões'], ['e7', 'Simulados e redação'], ['e8', 'Como a IA do app decide'], ['e9', 'Fontes']].map(function (x) { return '<a href="#' + x[0] + '" data-acao="rolar" data-alvo="' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</nav><article class="texto">';
-    h += '<h2 id="e1">1. Sua situação e o tempo até a prova</h2>' +
-      '<p>A prova é no <b>domingo, 4 de abril de 2027</b>, das 10h às 15h30, com a objetiva e a redação no mesmo dia. Inscrições: de 18/01 a 18/02/2027 pelo Portal Seleção da UFU.</p>' +
-      '<p>De hoje até a prova são <b>' + cap.diasAteProva + ' dias</b>. Descontando fins de semana e folgas, sobram <b>' + cap.diasEstudo + ' dias de estudo</b>, com ' + blocosDia + ' blocos de ' + c.estudoMin + ' minutos por tarde: cerca de <b>' + cap.horas + ' horas</b> de estudo efetivo para a UFU, sem contar sábados de simulado.</p>' +
-      '<p>Para levar todos os subtópicos do edital ao nível 3, a estimativa é de <b>' + cap.cargaHoras + ' horas</b> só de conteúdo, sem contar revisões, redação e obras. Ou seja: <b>não dá para estudar tudo com a mesma profundidade</b>, e o plano precisa escolher bem. É isso que as prioridades e os pesos fazem.</p>' +
-      '<p>Seu ponto de partida ajuda: Matemática já é forte, e ela tem o maior peso no seu curso. As outras matérias começam praticamente do zero, então o começo é de construção de base, não de questões difíceis.</p>' +
-      '<div class="destaque">Se a faculdade tiver férias (dezembro a fevereiro, em geral), usar 2 blocos de manhã nesse período é a maior alavanca disponível: na simulação do planejador, a parcela dos conteúdos de prioridade alta que chega ao nível 3 sobe cerca de 10 pontos percentuais. Cadastre as datas em Ajustes.</div>';
-    h += '<h2 id="e2">2. A prova e os pesos de Ciência da Computação</h2>' +
-      '<p>A 1ª fase tem <b>65 questões</b> objetivas, 1 ponto cada. A 2ª fase é a redação (80 pontos), corrigida só para quem se classificar na 1ª fase (até 6 vezes o número de vagas de cada curso e modalidade).</p>' +
-      '<table class="tsimples"><thead><tr><th>Matéria</th><th class="num">Questões</th><th class="num">Peso na nota final</th></tr></thead><tbody>' + linhasPeso.map(function (l) { return '<tr><td>' + App.chipDisc(l.k) + '</td><td class="num">' + l.q + '</td><td class="num">' + l.p + '</td></tr>'; }).join('') + '<tr><td>' + App.chipDisc('red') + '</td><td class="num">80 pontos</td><td class="num">' + pesos.red + '</td></tr></tbody></table>' +
-      '<h3>Como a nota funciona</h3><ul>' +
-      '<li><b>1ª fase:</b> soma simples dos acertos, sem peso. Uma questão de Sociologia vale o mesmo que uma de Matemática para passar de fase.</li>' +
-      '<li><b>Nota final:</b> cada matéria vira um escore padronizado (sua posição em relação aos outros candidatos do mesmo curso), multiplicado pelo peso do curso. A redação também entra com peso.</li>' +
-      '<li><b>Redação zero elimina.</b> Fugir do tema, errar o gênero ou escrever menos de 15 linhas dá zero.</li>' +
-      '<li>Desempate: redação, depois Português, depois Matemática.</li></ul>' +
-      '<div class="destaque"><b>Sobre os pesos:</b> estes são os pesos de Ciência da Computação no Quadro de Pesos do Vestibular 2026/2 (Matemática 3; Física, Química e Biologia 2; Redação 3; as demais 1). A UFU publicou o quadro de 2027-2 em 30/09/2026 no Portal Seleção. Confira lá e, se algo mudar, ajuste em Ajustes > Pesos: o plano se recalcula sozinho.</div>' +
-      '<h3>Sobre a meta de 60 acertos</h3><p>A prova tem <b>65 questões</b> desde 2026/2 (antes eram mais). 60 acertos são 92% da prova: um resultado de topo, que exige domínio de quase tudo. Vale manter como meta máxima, mas o que decide a vaga é a nota final ponderada comparada aos concorrentes, não um número fixo de acertos. Por isso o app acompanha metas intermediárias: cada simulado completo tenta superar o anterior.</p>';
-    h += '<h2 id="e3">3. Estratégia geral</h2><ol>' +
-      '<li><b>Redação (peso 3, e zero elimina):</b> prática semanal desde já. São 6 gêneros possíveis (cartas de solicitação, de reclamação e aberta; artigo de opinião; resenha crítica; relato). Primeiro conhecer cada gênero, depois escrever e reescrever.</li>' +
-      '<li><b>Matemática (peso 3, 10 questões):</b> sua força. Menos teoria, mais questões no estilo UFU para virar pontos garantidos. Marque no nível 3 o que você já domina, para o tempo ir para onde falta.</li>' +
-      '<li><b>Física, Química e Biologia (peso 2, 15 questões):</b> o maior bloco de construção. Sempre pelos pré-requisitos (vetores antes de Leis de Newton, mol antes de estequiometria, citologia antes de genética).</li>' +
-      '<li><b>Português (10 questões):</b> interpretação, argumentação e gramática em contexto. Melhora com prática regular, e ajuda a redação.</li>' +
-      '<li><b>Literatura e obras (5 questões):</b> as 5 obras são lidas cedo, uma por vez.</li>' +
-      '<li><b>Humanas e língua estrangeira (25 questões):</b> peso 1, mas 25 das 65 questões da 1ª fase. Sessões regulares, focadas nos conteúdos de prioridade alta.</li></ol>' +
-      '<p>Nenhuma matéria fica abandonada: todas aparecem toda semana, e a distribuição é ajustada pelos seus resultados.</p>' +
-      '<p><b>Língua estrangeira:</b> a escolha (Inglês, Espanhol ou Francês) é feita na inscrição. Hoje está como <b>' + esc(c.idioma) + '</b>. As questões são de compreensão de texto. Se sua base em inglês for pequena, vale comparar com algumas questões de espanhol de provas anteriores antes de decidir.</p>' +
+      secoes.map(function (x) { return '<a href="#' + x[0] + '" data-acao="rolar" data-alvo="' + x[0] + '">' + x[1] + '</a>'; }).join('') + '</nav><article class="texto">';
+    var n = 0, tit = function (id, t) { n++; return '<h2 id="' + id + '">' + n + '. ' + t + '</h2>'; };
+
+    h += tit('e1', 'Sua situação e o tempo até a prova') +
+      '<p>A prova é ' + (P.dow(c.dataProva) === 0 || P.dow(c.dataProva) === 6 ? 'no ' : 'na ') + '<b>' + App.dataLonga(c.dataProva) + ' de ' + c.dataProva.slice(0, 4) + '</b>, das ' + hora(PR.inicio) + ' às ' + hora(PR.fim) + ': ' + esc(PR.descricao) + '. Inscrições: ' + esc(PR.inscricoes) + (PR.taxa ? ' (taxa: ' + esc(PR.taxa) + ')' : '') + '.</p>' +
+      (!PR.data ? '<div class="destaque">O edital desta edição ainda não saiu, então a data usada no plano é uma estimativa' + (PR.ultimaData ? ' (a última prova foi em ' + App.dataCurta(PR.ultimaData) + '/' + PR.ultimaData.slice(0, 4) + ')' : '') + '. Quando o edital for publicado, atualize a data em Ajustes: o cronograma se recalcula sozinho.</div>' : '') +
+      '<p>De hoje até a prova são <b>' + cap.diasAteProva + ' dias</b>. Descontando fins de semana e folgas, sobram <b>' + cap.diasEstudo + ' dias de estudo</b>, com ' + blocosDia + ' blocos de ' + c.estudoMin + ' minutos por tarde: cerca de <b>' + cap.horas + ' horas</b> de estudo efetivo, sem contar sábados de simulado.</p>' +
+      '<p>Para levar todos os subtópicos do edital ao nível 3, a estimativa é de <b>' + cap.cargaHoras + ' horas</b> só de conteúdo, sem contar revisões' + (U.OBRAS.length ? ', redação e obras' : ' e redação') + '. ' + (cap.cargaHoras > cap.horas ? 'Ou seja: <b>não dá para estudar tudo com a mesma profundidade</b>, e o plano precisa escolher bem. É isso que as prioridades e os pesos fazem.' : 'O tempo é suficiente para cobrir o programa, então o plano consegue aprofundar e treinar bastante.') + '</p>' +
+      (c.faculdadeAtiva ? '<div class="destaque">Se a faculdade tiver férias antes da prova, usar 2 blocos de manhã nesse período é a maior alavanca disponível: mais conteúdos de prioridade alta chegam ao nível 3. Cadastre as datas em Ajustes.</div>' : '');
+
+    h += tit('e2', transf ? 'A prova' : 'A prova e os pesos' + (curso ? ' de ' + esc(curso) : '')) +
+      '<ul>' + ed.textos.comoFunciona.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      '<table class="tsimples"><thead><tr><th>Matéria</th><th class="num">Questões</th>' + (transf ? '' : '<th class="num">Peso na nota final</th>') + '</tr></thead><tbody>' +
+      linhasPeso.map(function (l) { return '<tr><td>' + App.chipDisc(l.k) + '</td><td class="num">' + l.q + '</td>' + (transf ? '' : '<td class="num">' + l.p + '</td>') + '</tr>'; }).join('') +
+      '<tr><td>' + App.chipDisc('red') + '</td><td class="num">' + R.total + ' pontos' + (R.provisoria ? '*' : '') + '</td>' + (transf ? '' : '<td class="num">' + pesos.red + '</td>') + '</tr></tbody></table>' +
+      (R.provisoria ? '<p class="pequeno muted">* Grade de treino do vestibular da UFU, até o edital de transferência definir a da prova.</p>' : '');
+    if (!transf) {
+      var cEd = c.curso && c.curso.id ? U.curso(ed, c.curso.id) : null;
+      h += '<div class="destaque"><b>Sobre os pesos:</b> ' + (cEd ? 'estes são os pesos de ' + esc(cEd.nome) + ' no ' + esc(cEd.fonte) + '. Confira o ' + esc(ed.documentoPesos) + ' desta edição e, se algo mudar, ajuste em Ajustes > Pesos: o plano se recalcula sozinho.' : curso ? 'estes são os pesos que você informou para ' + esc(curso) + '. Se precisar corrigir, ajuste em Ajustes > Pesos.' : 'escolha o seu curso em Ajustes para o plano usar os pesos dele. Enquanto isso, todas as matérias têm peso 1.') + '</div>';
+    }
+    if (transf) {
+      h += tit('e2b', 'Requisitos da transferência') + '<ul>' + (ed.requisitos || []).map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+      if (App.htmlAfinidade) h += App.htmlAfinidade(c);
+    }
+
+    h += tit('e3', 'Estratégia geral') + '<ol>' +
+      '<li><b>Redação (' + (!transf && pesos.red > 1 ? 'peso ' + pesos.red + ', ' : '') + 'pode eliminar):</b> prática semanal desde já. ' + (R.provisoria ? 'Até o edital definir a proposta, o treino usa os gêneros do vestibular da UFU.' : 'São ' + R.generos.length + ' gêneros possíveis (' + R.generos.map(function (g) { return g.toLowerCase(); }).join(', ') + ').') + ' Primeiro conhecer cada gênero, depois escrever e reescrever.</li>' +
+      itensEstrategia(s).join('') + '</ol>' +
+      (P.OBJETIVAS.length > 1 ? '<p>Nenhuma matéria fica abandonada: todas aparecem toda semana, e a distribuição é ajustada pelos seus resultados.</p>' : '') +
+      (ed.linguaEstrangeira ? '<p><b>Língua estrangeira:</b> a escolha (' + ed.linguaEstrangeira.join(', ') + ') é feita na inscrição. Hoje está como <b>' + esc(c.idioma) + '</b>. As questões são de compreensão de texto. Se sua base for pequena, vale comparar com algumas questões dos outros idiomas em provas anteriores antes de decidir.</p>' : '') +
       '<h3>Fases</h3><ul><li><b>Base (até ' + App.dataCurta(P.addDays(c.dataProva, -96)) + '):</b> fundamentos com o método ativo; 1 redação por semana conhecendo os gêneros; diagnóstico logo no início.</li>' +
       '<li><b>Construção (' + App.dataCurta(P.addDays(c.dataProva, -95)) + ' a ' + App.dataCurta(P.addDays(c.dataProva, -36)) + '):</b> cobrir o restante do edital; 2 redações por semana; mini-simulados quinzenais; simulados completos mensais.</li>' +
       '<li><b>Estilo UFU (' + App.dataCurta(P.addDays(c.dataProva, -35)) + ' a ' + App.dataCurta(P.addDays(c.dataProva, -8)) + '):</b> questões de provas anteriores, revisões em dobro, mini-simulado semanal; conteúdo novo só de prioridade alta.</li>' +
-      '<li><b>Reta final (última semana):</b> sem conteúdo novo. Revisão, obras, redação leve e sono em dia. A véspera é de descanso.</li></ul>';
-    h += '<h2 id="e4">4. Método de estudo: exercício primeiro, teoria sob medida</h2><ol>' +
+      '<li><b>Reta final (última semana):</b> sem conteúdo novo. Revisão' + (U.OBRAS.length ? ', obras' : '') + ', redação leve e sono em dia. A véspera é de descanso.</li></ul>';
+
+    h += tit('e4', 'Método de estudo: exercício primeiro, teoria sob medida') + '<ol>' +
       '<li>Comece com 3 a 5 questões fáceis para ver o que você já sabe.</li><li>Tente resolver antes de estudar a teoria.</li><li>Identifique o que faltou: conceito, fórmula, interpretação ou aplicação.</li><li>Estude só a teoria necessária para aquele tipo de questão (resumo, livro ou uma videoaula curta em 2x).</li><li>Se não souber nem por onde começar, acompanhe exemplos resolvidos.</li><li>Refaça a questão inicial.</li><li>Faça questões parecidas sem consultar a resolução.</li><li>Evolua: fáceis, depois intermediárias, depois estilo UFU.</li></ol>' +
       '<p>No cronograma, isso aparece como três tipos de sessão: <b>Aprender</b> (passos 1 a 7), <b>Praticar</b> (fáceis e médias) e <b>Questões estilo UFU</b>. Cada atividade tem o passo a passo em "Como fazer".</p>' +
-      '<h3>Os 4 níveis</h3><ul>' + U.NIVEIS.map(function (n) { return '<li><span class="pill-n n' + n.n + '">' + n.n + '</span> <b>' + n.nome + ':</b> ' + esc(n.desc) + '</li>'; }).join('') + '</ul><p>Ao concluir a primeira sessão de um conteúdo, ele vai sozinho para o nível 2 (já começou). Os níveis 3 e 4 são decisão sua; o app sugere a mudança quando seus acertos indicam.</p>';
-    h += '<h2 id="e5">5. Rotina e cronograma</h2><ul>' +
-      '<li><b>Manhã (' + c.manhaInicio + ' a ' + c.manhaFim + '):</b> faculdade. Videoaulas (6 a 7 em 2x), exercícios e as pendências cadastradas, distribuídas até a véspera de cada prazo.</li>' +
-      '<li><b>Tarde (' + c.tardeInicio + ' a ' + c.tardeFim + '):</b> só UFU, em ciclos Animodoro de ' + c.estudoMin + ' min de estudo e ' + c.pausaMin + ' min de pausa: ' + P.blocos(s, P.hoje()).filter(function (b) { return b.per === 'tarde'; }).map(function (b) { return P.hm(b.ini) + '–' + P.hm(b.fim); }).join(', ') + ', e 10 min de fechamento para registrar o dia.</li>' +
-      '<li><b>Noite:</b> faculdade. Nada programado depois das 22h20.</li>' +
-      '<li><b>Fim de semana:</b> livre, com leitura opcional da obra. Sábados de simulado completo: ' + simDatas + '.</li>' +
-      '<li><b>Folgas já marcadas:</b> ' + c.folgas.map(App.dataCurta).join(', ') + ' (editáveis em Ajustes).</li></ul>' +
-      '<p>Na semana, cada matéria recebe sessões conforme peso, questões, dificuldade e quanto falta. Exatas vêm primeiro na tarde, alternadas com Linguagens e Humanas. A tela Semana mostra a grade e os conteúdos exatos de cada dia.</p>';
-    h += '<h2 id="e6">6. Plano de revisões</h2><table class="tsimples"><thead><tr><th>Nível</th><th>Revisões depois do estudo</th></tr></thead><tbody>' +
+      '<h3>Os 4 níveis</h3><ul>' + U.NIVEIS.map(function (nv) { return '<li><span class="pill-n n' + nv.n + '">' + nv.n + '</span> <b>' + nv.nome + ':</b> ' + esc(nv.desc) + '</li>'; }).join('') + '</ul><p>Ao concluir a primeira sessão de um conteúdo, ele vai sozinho para o nível 2 (já começou). Os níveis 3 e 4 são decisão sua; o app sugere a mudança quando seus acertos indicam.</p>';
+
+    h += tit('e5', 'Rotina e cronograma') + '<ul>' +
+      (c.faculdadeAtiva ? '<li><b>Manhã (' + c.manhaInicio + ' a ' + c.manhaFim + '):</b> faculdade. Videoaulas, exercícios e as pendências cadastradas, distribuídas até a véspera de cada prazo.</li>' : '') +
+      '<li><b>Tarde (' + c.tardeInicio + ' a ' + c.tardeFim + '):</b> estudo para a prova, em ciclos Animodoro de ' + c.estudoMin + ' min de estudo e ' + c.pausaMin + ' min de pausa: ' + P.blocos(s, P.hoje()).filter(function (b) { return b.per === 'tarde'; }).map(function (b) { return P.hm(b.ini) + '–' + P.hm(b.fim); }).join(', ') + ', e 10 min de fechamento para registrar o dia.</li>' +
+      '<li><b>Noite:</b> livre. O app não agenda nada à noite.</li>' +
+      '<li><b>Fim de semana:</b> livre' + (U.OBRAS.length ? ', com leitura opcional da obra' : '') + '. Sábados de simulado completo: ' + simDatas + '.</li>' +
+      '<li><b>Folgas marcadas:</b> ' + (c.folgas.length ? c.folgas.map(App.dataCurta).join(', ') : 'nenhuma') + ' (editáveis em Ajustes).</li></ul>' +
+      (P.OBJETIVAS.length > 1 ? '<p>Na semana, cada matéria recebe sessões conforme peso, questões, dificuldade e quanto falta. Exatas vêm primeiro na tarde, alternadas com Linguagens e Humanas. A tela Semana mostra a grade e os conteúdos exatos de cada dia.</p>' : '<p>A tela Semana mostra a grade e os conteúdos exatos de cada dia.</p>');
+
+    h += tit('e6', 'Plano de revisões') + '<table class="tsimples"><thead><tr><th>Nível</th><th>Revisões depois do estudo</th></tr></thead><tbody>' +
       '<tr><td><span class="pill-n n2">2</span> Em aprendizado</td><td>1, 7 e 30 dias</td></tr><tr><td><span class="pill-n n3">3</span> Aprendido, preciso praticar</td><td>10 e 40 dias</td></tr><tr><td><span class="pill-n n4">4</span> Domínio</td><td>30 e 75 dias (nunca some, só fica mais espaçada)</td></tr></tbody></table>' +
-      '<ul><li>Lembrou bem: a próxima revisão fica mais distante.</li><li>Mais ou menos: repete o intervalo pela metade.</li><li>Esqueceu: revisa no dia seguinte; esquecer duas vezes seguidas gera um reforço.</li><li>As revisões são agrupadas por conteúdo, cerca de 6 minutos cada, no último bloco da tarde. Se acumularem, entra meio bloco a mais de revisão naquele dia, sem criar blocos extras; matérias com uma sessão só na semana nunca perdem essa sessão.</li></ul>';
-    h += '<h2 id="e7">7. Simulados e redação</h2><h3>Simulados</h3><ul>' +
-      '<li><b>Diagnóstico</b> nos primeiros dias: a prova oficial UFU 2026/2 (a primeira no formato de 65 questões), em duas tardes, mais uma redação. O resultado recalibra a distribuição das matérias.</li>' +
-      '<li><b>Mini-simulados por área</b> (50 min): quinzenais na Construção, semanais no Estilo UFU, alternando Natureza, Matemática, Humanas e Linguagens.</li>' +
-      '<li><b>Simulados completos</b> aos sábados, das 10h às 15h30, como no dia da prova: ' + simDatas + '. Na segunda seguinte há uma sessão de correção.</li>' +
+      '<ul><li>Lembrou bem: a próxima revisão fica mais distante.</li><li>Mais ou menos: repete o intervalo pela metade.</li><li>Esqueceu: revisa no dia seguinte; esquecer duas vezes seguidas gera um reforço.</li><li>As revisões são agrupadas por conteúdo, cerca de 6 minutos cada, no último bloco da tarde. Se acumularem, entra meio bloco a mais de revisão naquele dia, sem criar blocos extras.</li></ul>';
+
+    var SM = ed.simulado, mins = ed.miniSimulados;
+    h += tit('e7', 'Simulados e redação') + '<h3>Simulados</h3><ul>' +
+      '<li><b>Diagnóstico</b> nos primeiros dias: ' + esc(ed.diagnostico.descricao) + '. O resultado recalibra a distribuição das matérias.</li>' +
+      '<li><b>Mini-simulados</b> (um bloco): quinzenais na Construção e semanais no Estilo UFU' + (mins.length > 1 ? ', alternando ' + mins.map(function (m) { return m.t; }).join(', ') : ', de ' + mins[0].t) + '.</li>' +
+      '<li><b>Simulados completos</b> aos sábados, das ' + hora(SM.ini) + ' às ' + hora(SM.fim) + ', como no dia da prova: ' + simDatas + '. Na segunda seguinte há uma sessão de correção.</li>' +
       '<li>Use provas anteriores da UFU (cadernos e gabaritos ficam no Portal Seleção).</li></ul>' +
-      '<h3>Redação</h3><ul><li>Base: 1 por semana, conhecendo um gênero por vez (estrutura, interlocutor, marcas obrigatórias).</li><li>Construção e Estilo UFU: 2 por semana, uma escrita e uma reescrita corrigida pela grade de 80 pontos.</li><li>O tempo de escrita cai de 60 para 50 minutos, para caber no dia da prova.</li><li>Registre cada nota por critério: a tela de Redação mostra onde você perde mais pontos.</li></ul>';
-    h += '<h2 id="e8">8. Como a IA do app decide</h2>' +
+      '<h3>Redação</h3><ul><li>Base: 1 por semana, conhecendo um gênero por vez (estrutura, interlocutor, marcas obrigatórias).</li><li>Construção e Estilo UFU: 2 por semana, uma escrita e uma reescrita corrigida pela grade de ' + R.total + ' pontos.</li><li>O tempo de escrita cai de 60 para 50 minutos, para caber no dia da prova.</li><li>Registre cada nota por critério: a tela de Redação mostra onde você perde mais pontos.</li></ul>';
+
+    h += tit('e8', 'Como a IA do app decide') +
       '<p>O planejamento é feito por um <b>motor de planejamento adaptativo que roda no seu computador</b>. Ele não é um chatbot: segue regras explícitas, funciona sem internet, não tem custo e explica cada mudança (botão "Por quê?" em cada atividade e a aba Decisões do planejador).</p><ul>' +
       '<li>Todo dia, ao abrir o app, ele monta o cronograma do dia a partir da distribuição da semana, dos seus níveis, das revisões vencidas e das pendências da faculdade.</li>' +
       '<li>Toda segunda, recalcula a distribuição por matéria: peso × questões × quanto falta aprender × seu aproveitamento nas últimas 3 semanas. As mudanças são suavizadas (no máximo cerca de uma sessão por semana), para preservar o que está funcionando. A exceção é o diagnóstico, aplicado de uma vez.</li>' +
@@ -455,17 +504,26 @@
       '<li>Errou muito um conteúdo (menos de 50% em 4 questões ou mais)? Entra um <b>reforço</b> nos dias seguintes, no máximo 2 vezes; depois disso, o app sugere outra fonte e segue em frente, para não travar a matéria.</li>' +
       '<li>Atividade não feita não vira acúmulo: conteúdos continuam como próximos da fila; redação, leitura e mini-simulado são remarcados um por dia, dentro da semana.</li>' +
       '<li>Prova ou trabalho da faculdade apertado: no máximo 1 bloco da tarde vai para isso naquele dia.</li></ul>' +
-      '<div class="destaque"><b>E uma IA de verdade, tipo ChatGPT?</b> Integrar uma API de IA (OpenAI, Anthropic ou Google) exigiria internet, uma chave de API e pagamento por uso, que é cobrado à parte de assinaturas como o ChatGPT Plus. Não foi necessário. Se quiser uma segunda opinião, o botão "Exportar resumo para uma IA de chat" gera um texto com seus dados para você colar em qualquer chat gratuito.</div>';
-    h += '<h2 id="e9">9. Fontes</h2><ul class="pequeno"><li>Edital DIRPS nº 52/2026: Concurso Seletivo Vestibular UFU 2027-2 (datas, formato, redação, cálculo da nota).</li><li>Guia do Vestibular UFU 2026: conteúdos programáticos e quadro de pesos por curso (programa estável há várias edições).</li><li>UFU Comunica, "UFU publica edital do Vestibular 2027/2": lista oficial das obras.</li><li>Portal Seleção UFU (portalselecao.ufu.br): documentos de 2027-2, provas anteriores e gabaritos.</li></ul>' +
-      '<p class="pequeno muted">Se o documento de Conteúdos Programáticos 2027-2 trouxer algum assunto que não está na tabela, use "Adicionar conteúdo" na tela Conteúdos.</p>';
+      '<div class="destaque"><b>E uma IA de verdade, tipo ChatGPT?</b> Integrar uma API de IA exigiria internet, uma chave de API e pagamento por uso, que é cobrado à parte das assinaturas de chat. Não foi necessário. Se quiser uma segunda opinião, o botão "Exportar resumo para uma IA de chat" gera um texto com seus dados para você colar em qualquer chat gratuito.</div>';
+
+    h += tit('e9', 'Fontes') + '<ul class="pequeno">' + ed.fontes.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+      '<p class="pequeno muted">Se o programa oficial desta edição trouxer algum assunto que não está na tabela, use "Adicionar conteúdo" na tela Conteúdos.</p>';
     return h + '</article></div>';
+  };
+  App.textoPesos = function () {
+    var c = st().config, ed = U.EDICAO, cEd = c.curso && c.curso.id ? U.curso(ed, c.curso.id) : null;
+    if (ed.tipo === 'transferencia') return 'Na transferência a prova não tem pesos por curso: os pesos aqui só mudam quanto tempo o plano dá a cada parte.';
+    if (cEd) return 'Pesos de ' + esc(cEd.nome) + ' no ' + esc(cEd.fonte) + '. Confira o ' + esc(ed.documentoPesos) + ' desta edição e ajuste se algo mudar.';
+    return 'Use os pesos do seu curso no ' + esc(ed.documentoPesos) + '. O plano se recalcula ao salvar.';
   };
   A['rolar'] = function (el) { var a = document.getElementById(el.getAttribute('data-alvo')); if (a) a.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   App.textoResumoIA = function () {
     var s = st(), hoje = P.hoje(), linhas = [];
-    linhas.push('Estou me preparando para o Vestibular UFU 2027-2 (Ciência da Computação). Prova em 04/04/2027 (faltam ' + P.diff(hoje, s.config.dataProva) + ' dias): 65 questões objetivas + redação. Pesos do meu curso: Matemática 3; Física, Química e Biologia 2; Redação 3; demais 1.');
-    linhas.push('Estudo para a UFU das ' + s.config.tardeInicio + ' às ' + s.config.tardeFim + ' em ciclos de ' + s.config.estudoMin + '/' + s.config.pausaMin + ' min; manhãs são da faculdade.');
+    var ed = U.EDICAO, curso = App.nomeCurso(), pd = s.config.dataProva;
+    linhas.push('Estou me preparando para: ' + ed.nome + (curso ? ' (' + curso + ')' : '') + '. Prova em ' + App.dataCurta(pd) + '/' + pd.slice(0, 4) + ' (faltam ' + P.diff(hoje, pd) + ' dias): ' + ed.prova.descricao + '.' +
+      (ed.tipo === 'vestibular' ? ' Pesos do meu curso: ' + P.OBJETIVAS.concat(['red']).map(function (k) { return App.disc(k).nome + ' ' + (s.config.pesos[k] || 1); }).join('; ') + '.' : ''));
+    linhas.push('Estudo para a prova das ' + s.config.tardeInicio + ' às ' + s.config.tardeFim + ' em ciclos de ' + s.config.estudoMin + '/' + s.config.pausaMin + ' min' + (s.config.faculdadeAtiva ? '; manhãs são da faculdade.' : '.'));
     linhas.push('\nNíveis dos conteúdos (1 não estudado, 2 em aprendizado, 3 aprendido/praticar, 4 domínio):');
     var tops = P.todosTopicos(s);
     P.OBJETIVAS.forEach(function (k) {
@@ -507,23 +565,23 @@
     var dias = [1, 2, 3, 4, 5, 6, 0];
     var h = '<header class="cabeca"><div><p class="sauda">Preferências</p><h1>Ajustes</h1></div><div class="cabeca-acoes"><button class="bt pri" data-acao="salvar-ajustes">Salvar ajustes</button></div></header>';
     h += '<div class="grade g2"><div class="cartao"><h2>Você e a prova</h2>' +
-      '<div class="linha-campos"><div class="campo"><label for="aNome">Seu nome</label><input type="text" id="aNome" value="' + esc(c.nome) + '"></div><div class="campo"><label for="aIdioma">Língua estrangeira</label><select id="aIdioma">' + ['Inglês', 'Espanhol', 'Francês'].map(function (x) { return '<option' + (c.idioma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div></div>' +
-      '<div class="linha-campos"><div class="campo"><label for="aProva">Data da prova</label><input type="date" id="aProva" value="' + c.dataProva + '"></div><div class="campo"><label for="aMeta">Meta diária de estudo para a UFU (min)</label><input type="number" id="aMeta" min="30" max="600" value="' + c.metaDiariaMin + '"></div></div>' +
-      '<label class="check"><input type="checkbox" id="aBaseMat"' + (c.baseMatematica ? ' checked' : '') + '> Tenho boa base em Matemática (reduz o tempo estimado por conteúdo)</label>' +
+      '<div class="linha-campos"><div class="campo"><label for="aNome">Seu nome</label><input type="text" id="aNome" value="' + esc(c.nome) + '"></div>' + (U.EDICAO.linguaEstrangeira ? '<div class="campo"><label for="aIdioma">Língua estrangeira</label><select id="aIdioma">' + U.EDICAO.linguaEstrangeira.map(function (x) { return '<option' + (c.idioma === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></div>' : '') + '</div>' +
+      '<div class="linha-campos"><div class="campo"><label for="aProva">Data da prova</label><input type="date" id="aProva" value="' + c.dataProva + '"></div><div class="campo"><label for="aMeta">Meta diária de estudo para a prova (min)</label><input type="number" id="aMeta" min="30" max="600" value="' + c.metaDiariaMin + '"></div></div>' +
+      (P.OBJETIVAS.indexOf('mat') >= 0 ? '<label class="check"><input type="checkbox" id="aBaseMat"' + (c.baseMatematica ? ' checked' : '') + '> Tenho boa base em Matemática (reduz o tempo estimado por conteúdo)</label>' : '') +
       '<h3 style="margin:14px 0 4px">Tamanho da interface</h3><p class="pequeno muted" style="margin:0">Use <b>Ctrl +</b> para aumentar, <b>Ctrl −</b> para diminuir e <b>Ctrl 0</b> para voltar ao normal. O layout se ajusta sozinho a qualquer tamanho, e o Edge lembra a sua escolha.</p></div>' +
       '<div class="cartao"><h2>Horários</h2><div class="linha-campos"><div class="campo"><label for="aTI">Tarde: início</label><input type="time" id="aTI" value="' + c.tardeInicio + '"></div><div class="campo"><label for="aTF">Tarde: fim</label><input type="time" id="aTF" value="' + c.tardeFim + '"></div></div>' +
       '<div class="linha-campos"><div class="campo"><label for="aMI">Manhã (faculdade): início</label><input type="time" id="aMI" value="' + c.manhaInicio + '"></div><div class="campo"><label for="aMF">Manhã: fim</label><input type="time" id="aMF" value="' + c.manhaFim + '"></div><div class="campo"><label for="aAulas">Minutos de videoaulas por dia</label><input type="number" id="aAulas" min="0" max="240" value="' + c.minutosAulas + '"></div></div>' +
-      '<label>Dias de estudo para a UFU</label><div class="chips">' + dias.map(function (d) { return '<label class="check" style="margin:0 10px 0 0"><input type="checkbox" class="aDia" value="' + d + '"' + (c.diasEstudo.indexOf(d) >= 0 ? ' checked' : '') + '> ' + P.DIAS[d].slice(0, 3) + '</label>'; }).join('') + '</div>' +
-      '<label class="check"><input type="checkbox" id="aSab"' + (c.sabadoSimulado ? ' checked' : '') + '> Simulados completos aos sábados (10h às 15h30, ' + P.datasSimuladoCompleto(s).length + ' até a prova)</label>' +
-      '<label class="check"><input type="checkbox" id="aLeit"' + (c.leituraFimDeSemana ? ' checked' : '') + '> Sugerir leitura opcional das obras no fim de semana</label>' +
+      '<label>Dias de estudo para a prova</label><div class="chips">' + dias.map(function (d) { return '<label class="check" style="margin:0 10px 0 0"><input type="checkbox" class="aDia" value="' + d + '"' + (c.diasEstudo.indexOf(d) >= 0 ? ' checked' : '') + '> ' + P.DIAS[d].slice(0, 3) + '</label>'; }).join('') + '</div>' +
+      '<label class="check"><input type="checkbox" id="aSab"' + (c.sabadoSimulado ? ' checked' : '') + '> Simulados completos aos sábados (' + U.EDICAO.simulado.ini.replace(':00', 'h') + ' às ' + U.EDICAO.simulado.fim.replace(':00', 'h').replace(':', 'h') + ', ' + P.datasSimuladoCompleto(s).length + ' até a prova)</label>' +
+      (U.OBRAS.length ? '<label class="check"><input type="checkbox" id="aLeit"' + (c.leituraFimDeSemana ? ' checked' : '') + '> Sugerir leitura opcional das obras no fim de semana</label>' : '') +
       '<label class="check"><input type="checkbox" id="aFac"' + (c.faculdadeAtiva ? ' checked' : '') + '> Faculdade em andamento (mostrar a rotina das manhãs)</label></div></div>';
-    h += '<div class="grade g2 secao"><div class="cartao"><h2>Férias da faculdade</h2><p class="pequeno muted">Nas férias, a manhã ganha blocos extras para a UFU e a rotina da faculdade some do cronograma.</p><div id="listaFerias">' + (c.ferias || []).map(function (f, i) { return linhaPeriodo(f, i); }).join('') + '</div><button class="bt p" data-acao="add-ferias">Adicionar período de férias</button>' +
-      '<div class="campo" style="margin-top:12px"><label for="aBlocosF">Blocos de estudo para a UFU nas manhãs de férias</label><select id="aBlocosF">' + [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (c.blocosManhaFerias === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
+    h += '<div class="grade g2 secao"><div class="cartao"><h2>Férias da faculdade</h2><p class="pequeno muted">Nas férias, a manhã ganha blocos extras para a prova e a rotina da faculdade some do cronograma.</p><div id="listaFerias">' + (c.ferias || []).map(function (f, i) { return linhaPeriodo(f, i); }).join('') + '</div><button class="bt p" data-acao="add-ferias">Adicionar período de férias</button>' +
+      '<div class="campo" style="margin-top:12px"><label for="aBlocosF">Blocos de estudo para a prova nas manhãs de férias</label><select id="aBlocosF">' + [0, 1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (c.blocosManhaFerias === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="cartao"><h2>Folgas</h2><p class="pequeno muted">Dias sem estudo programado (feriados, viagens, descanso).</p><div class="chips" id="listaFolgas">' + c.folgas.slice().sort().map(function (f) { return '<span class="chip">' + App.dataCurta(f) + ' <button class="bt sutil p" data-acao="rm-folga" data-v="' + f + '" aria-label="Remover folga ' + App.dataCurta(f) + '" style="padding:0 4px">×</button></span>'; }).join('') + '</div><div class="linha-campos" style="margin-top:10px"><input type="date" id="novaFolga" aria-label="Nova folga"><button class="bt p" data-acao="add-folga">Adicionar folga</button></div></div></div>';
     h += '<div class="grade g2 secao"><div class="cartao"><h2>Animodoro</h2><div class="linha-campos"><div class="campo"><label for="aEst">Estudo (min)</label><input type="number" id="aEst" min="5" max="120" value="' + c.estudoMin + '"></div><div class="campo"><label for="aPau">Pausa (min)</label><input type="number" id="aPau" min="1" max="60" value="' + c.pausaMin + '"></div></div>' +
       '<label class="check"><input type="checkbox" id="aAuto"' + (c.autoProxima ? ' checked' : '') + '> Começar o próximo estudo sozinho quando a pausa acabar</label><p class="pequeno muted">A pausa sempre começa automaticamente ao fim do estudo.</p>' +
       '<label class="check"><input type="checkbox" id="aSom"' + (c.som ? ' checked' : '') + '> Alerta sonoro</label><div class="campo"><label for="aVol">Volume</label><input type="range" id="aVol" min="0.1" max="1" step="0.1" value="' + c.volume + '" style="width:100%;accent-color:#C7366C"></div><button class="bt p" data-acao="testar-som">Testar som</button></div>' +
-      '<div class="cartao"><h2>Pesos das disciplinas</h2><p class="pequeno muted">Pesos de Ciência da Computação no quadro de 2026/2. Confira o Quadro de Pesos 2027-2 no Portal Seleção e ajuste se algo mudar.</p><div class="linha-campos">' + P.OBJETIVAS.concat(['red']).map(function (k) { return '<div class="campo"><label for="ap-' + k + '">' + App.disc(k).nome + '</label><input type="number" min="0" max="5" step="0.5" id="ap-' + k + '" data-peso="' + k + '" value="' + c.pesos[k] + '"></div>'; }).join('') + '</div></div></div>';
+      '<div class="cartao"><h2>Pesos das disciplinas</h2><p class="pequeno muted">' + App.textoPesos() + '</p><div class="linha-campos">' + P.OBJETIVAS.concat(['red']).map(function (k) { return '<div class="campo"><label for="ap-' + k + '">' + App.disc(k).nome + '</label><input type="number" min="0" max="5" step="0.5" id="ap-' + k + '" data-peso="' + k + '" value="' + c.pesos[k] + '"></div>'; }).join('') + '</div></div></div>';
     h += '<div class="grade g2 secao"><div class="cartao"><h2>Seus dados</h2><p>Tudo fica salvo neste computador, no navegador que abre o app. Faça um backup de vez em quando: ele é um arquivo que você pode guardar no Drive ou num pendrive.</p><div class="cabeca-acoes"><button class="bt pri" data-acao="backup">Salvar backup</button><button class="bt" data-acao="importar">Restaurar backup</button><button class="bt" data-acao="resumo-ia">Resumo para IA</button></div><p class="pequeno muted" style="margin-top:8px">Último backup: ' + (s.ultimoBackup ? App.dataLonga(s.ultimoBackup) : 'nunca') + '. Versão do app: ' + App.VERSAO + '. Atenção: limpar os "dados de navegação" do navegador apaga os dados do app.</p></div>' +
       '<div class="cartao"><h2>Recomeçar</h2><p class="pequeno">Apaga todo o histórico, níveis e registros deste computador. Não dá para desfazer sem um backup.</p><button class="bt perigo" data-acao="apagar-tudo">Apagar todos os dados</button></div></div>';
     return h;
@@ -544,10 +602,10 @@
     if (!g('aTI').value || !g('aTF').value || P.toMin(g('aTF').value) - P.toMin(g('aTI').value) < estN) { App.toast('A tarde precisa caber pelo menos um ciclo de estudo (' + estN + ' min).'); return; }
     if (!g('aMI').value || !g('aMF').value || P.toMin(g('aMF').value) <= P.toMin(g('aMI').value)) { App.toast('Confira o horário da manhã: o fim precisa ser depois do início.'); return; }
     var ferias = App.$$('.ferias-linha').map(function (l) { return { inicio: l.querySelector('.fIni').value, fim: l.querySelector('.fFim').value }; }).filter(function (f) { return f.inicio && f.fim && f.fim >= f.inicio; });
-    c.nome = g('aNome').value.trim(); c.idioma = g('aIdioma').value; c.dataProva = g('aProva').value || c.dataProva;
-    c.metaDiariaMin = Math.max(30, +g('aMeta').value || 200); c.baseMatematica = g('aBaseMat').checked;
+    c.nome = g('aNome').value.trim(); if (g('aIdioma')) c.idioma = g('aIdioma').value; c.dataProva = g('aProva').value || c.dataProva;
+    c.metaDiariaMin = Math.max(30, +g('aMeta').value || 200); if (g('aBaseMat')) c.baseMatematica = g('aBaseMat').checked;
     c.tardeInicio = g('aTI').value; c.tardeFim = g('aTF').value; c.manhaInicio = g('aMI').value; c.manhaFim = g('aMF').value; c.minutosAulas = Math.max(0, +g('aAulas').value || 0);
-    c.diasEstudo = dias; c.sabadoSimulado = g('aSab').checked; c.leituraFimDeSemana = g('aLeit').checked; c.faculdadeAtiva = g('aFac').checked;
+    c.diasEstudo = dias; c.sabadoSimulado = g('aSab').checked; if (g('aLeit')) c.leituraFimDeSemana = g('aLeit').checked; c.faculdadeAtiva = g('aFac').checked;
     c.ferias = ferias; c.blocosManhaFerias = +g('aBlocosF').value;
     c.estudoMin = Math.max(5, Math.min(120, +g('aEst').value || 50)); c.pausaMin = Math.max(1, Math.min(60, +g('aPau').value || 20));
     c.autoProxima = g('aAuto').checked; c.som = g('aSom').checked; c.volume = +g('aVol').value;
@@ -639,6 +697,11 @@
     window.scrollTo(0, y);
     if (focoId) { var f = document.getElementById(focoId); if (f) { try { f.focus({ preventScroll: true }); } catch (e) { f.focus(); } } }
   };
+  App.montarMarca = function () {
+    var curso = App.nomeCurso();
+    App.$('#marca').innerHTML = App.icones.flor + '<div><strong>Meu Plano UFU</strong><span>' + esc(U.EDICAO.curto + (curso ? ' · ' + curso : '')) + '</span></div>';
+    App.$$('.nav a[data-v="obras"]').forEach(function (a) { a.classList.toggle('oculto', !U.OBRAS.length); });
+  };
   function montarLateral() {
     var nav = App.$('#nav');
     nav.innerHTML = ROTAS.map(function (r) { return '<a href="#/' + r[0] + '" data-v="' + r[0] + '" title="' + r[1] + '" aria-label="' + r[1] + '">' + I[r[0]] + '<span>' + r[1] + '</span></a>'; }).join('');
@@ -692,6 +755,7 @@
   App.iniciar = function () {
     App.carregar();
     montarLateral();
+    App.montarMarca();
     eventos();
     App.timer.recuperar();
     verificarDia();

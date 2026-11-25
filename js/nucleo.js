@@ -35,6 +35,7 @@
   };
   window.addEventListener('beforeunload', function () { if (App.st) { try { localStorage.setItem(CHAVE, JSON.stringify(App.st)); } catch (e) { /* nada */ } } });
   App.CHAVE = CHAVE;
+  App.simboloTema = function () { return '✿'; };
 
   /* ------------------------------ utilidades ------------------------- */
   App.esc = function (s) {
@@ -355,7 +356,7 @@
       t.fase = 'estudo'; t.duracao = cfgMs('estudo');
       if (manual || (App.st.config.autoProxima && !T._carregando)) { t.fimEm = quando + t.duracao; t.estado = 'rodando'; t.segIni = quando; }
       else { t.restante = t.duracao; t.estado = 'pausado'; }
-      if (!manual) { App.tocar('pausa'); avisar('A pausa acabou. Pronta para o próximo ciclo de ' + App.st.config.estudoMin + ' min?', 'estudo'); }
+      if (!manual) { App.tocar('pausa'); avisar('A pausa acabou. Bora para o próximo ciclo de ' + App.st.config.estudoMin + ' min?', 'estudo'); }
     }
     App.salvar(); T.desenhar();
     if (App.aoMudarTimer) App.aoMudarTimer();
@@ -425,7 +426,7 @@
     var t = tm(), rest = T.restante(), dur = T.duracao(), frac = 1 - rest / dur;
     var txt = mmss(rest);
     var modo = t.fase === 'pausa' ? 'Pausa' : 'Estudo';
-    var rot = t.estado === 'parado' ? 'Pronta para começar' : (t.estado === 'pausado' ? modo + ' pausado' : modo);
+    var rot = t.estado === 'parado' ? 'Pronto para começar' : (t.estado === 'pausado' ? modo + ' pausado' : modo);
     var el = App.$('#tTempo'); if (el) el.textContent = txt;
     var em = App.$('#tModo'); if (em) em.textContent = rot;
     var fl = App.$('#tFlor');

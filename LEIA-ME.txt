@@ -107,13 +107,17 @@ ARQUIVOS (código-fonte completo)
 index.html              estrutura da página
 css/app.css             visual (rosa e branco)
 css/fontes.css          fontes Fraunces e Nunito embutidas (licença SIL OFL 1.1)
-js/dados.js             edital: disciplinas, 684 subtópicos, obras, redação
+js/dados.js             disciplinas, 684 subtópicos e o registro de edições
+edicoes/                uma edição por processo seletivo (datas, formato,
+                        obras, redação, pesos, cursos). Para o ano seguinte,
+                        copie o arquivo, atualize e inclua no index.html
 js/planejador.js        motor de planejamento (distribuição, revisões, faculdade)
 js/nucleo.js            armazenamento, gráficos, cronômetro Animodoro, som
 js/telas.js             painel, cronograma de hoje, semana
 js/telas2.js            conteúdos, desempenho, faculdade, obras, estratégia, ajustes
 img/flor.ico            ícone do atalho
 ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
+testes/                 testes do planejador (node) e das telas (Playwright)
 
 Para mudar algo no código: edite os arquivos num editor de texto (por
 exemplo, o VS Code) e recarregue o app com Ctrl+R. Nada precisa ser

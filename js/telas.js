@@ -92,8 +92,8 @@
   V.inicio = function () {
     var s = st(), d = P.hoje(), plano = P.garantirPlano(s, d);
     var dl = diasParaProva(), c = s.config;
-    var h = '<header class="cabeca"><div><p class="sauda">' + saudacao() + (c.nome ? ', ' + esc(c.nome) : '') + ' ✿</p><h1>' + esc(App.dataLonga(d)) + '</h1></div>' +
-      '<div class="contagem"><div class="num">' + Math.max(0, dl) + '</div><div class="rot">' + (dl === 1 ? 'dia' : 'dias') + ' para a prova da UFU, 04/04</div></div></header>';
+    var h = '<header class="cabeca"><div><p class="sauda">' + saudacao() + (c.nome ? ', ' + esc(c.nome) : '') + ' ' + App.simboloTema() + '</p><h1>' + esc(App.dataLonga(d)) + '</h1></div>' +
+      '<div class="contagem"><div class="num">' + Math.max(0, dl) + '</div><div class="rot">' + (dl === 1 ? 'dia' : 'dias') + ' para a prova, ' + App.dataCurta(c.dataProva) + '</div></div></header>';
     h += avisosPainel();
     // timer + agora
     h += '<div class="grade g-inicio">' + App.htmlTimer() + '<div class="cartao">' + blocoAgora(plano) + '</div></div>';
@@ -104,7 +104,7 @@
     var ap = aproveitamentoGeral(7);
     var facHoje = App.minutosDia(d, function (x) { return x.disc === 'fac'; });
     h += '<div class="metricas secao">' +
-      '<div><div class="r">Vestibular hoje</div><div class="v" id="mHoje">' + App.fmtMin(minHoje) + '</div><div class="r">meta ' + App.fmtMin(c.metaDiariaMin) + (facHoje ? ' · faculdade ' + App.fmtMin(facHoje) : '') + '</div><div class="barra"><span style="width:' + Math.min(100, App.pct(minHoje, c.metaDiariaMin)) + '%"></span></div></div>' +
+      '<div><div class="r">Estudo UFU hoje</div><div class="v" id="mHoje">' + App.fmtMin(minHoje) + '</div><div class="r">meta ' + App.fmtMin(c.metaDiariaMin) + (facHoje ? ' · faculdade ' + App.fmtMin(facHoje) : '') + '</div><div class="barra"><span style="width:' + Math.min(100, App.pct(minHoje, c.metaDiariaMin)) + '%"></span></div></div>' +
       '<div><div class="r">Ciclos concluídos hoje</div><div class="v">' + App.ciclosDia(d) + '</div><div class="r">cada ciclo = ' + c.estudoMin + ' min de estudo</div></div>' +
       '<div><div class="r">Esta semana</div><div class="v">' + App.fmtMin(minSem) + '</div><div class="r">' + (metaSem ? 'de ' + App.fmtMin(metaSem) + ' planejadas' : 'sem estudo programado nesta semana') + '</div><div class="barra"><span style="width:' + Math.min(100, App.pct(minSem, metaSem || 1)) + '%"></span></div></div>' +
       '<div><div class="r">Acertos nos últimos 7 dias</div><div class="v">' + (ap.total ? App.pct(ap.acertos, ap.total) + '%' : '—') + '</div><div class="r">' + (ap.total ? ap.acertos + ' de ' + ap.total + ' questões' : 'registre questões no fechamento do dia') + '</div></div>' +
@@ -130,7 +130,7 @@
     if (temDados && (!s.ultimoBackup || P.diff(s.ultimoBackup, P.hoje()) >= 7)) h += '<div class="aviso rosa"><span>Faz ' + (s.ultimoBackup ? P.diff(s.ultimoBackup, P.hoje()) + ' dias' : 'tempo') + ' que você não salva uma cópia dos seus dados. Leva 5 segundos.</span><button class="bt p" data-acao="backup">Salvar backup</button></div>';
     var diagReg = s.simulados.some(function (x) { return x.tipo === 'diagnostico' && x.completo; });
     var diag = P.diagnosticoPendente(s, P.hoje());
-    if (!diagReg && !diag && !s.diagDispensado && P.diff(s.inicio, P.hoje()) <= 30) h += '<div class="aviso rosa"><span>O simulado diagnóstico ainda não foi registrado. Ele ajusta a distribuição das matérias ao seu nível real.</span><span><button class="bt p" data-acao="agendar-diag">Agendar para amanhã</button> <button class="bt p sutil" data-acao="dispensar-diag">Dispensar</button></span></div>';
+    if (!diagReg && diag == null && !s.diagDispensado && P.diff(s.inicio, P.hoje()) <= 30) h += '<div class="aviso rosa"><span>O simulado diagnóstico ainda não foi registrado. Ele ajusta a distribuição das matérias ao seu nível real.</span><span><button class="bt p" data-acao="agendar-diag">Agendar para amanhã</button> <button class="bt p sutil" data-acao="dispensar-diag">Dispensar</button></span></div>';
     return h;
   }
   A['agendar-diag'] = function () {
@@ -258,8 +258,8 @@
     if (plano.tipoDia === 'livre' && !plano.itens.length) return h + '<div class="cartao vazio">' + I.estrela + '<p><b>Dia livre.</b> Sem estudo programado.</p></div>';
     var manha = plano.itens.filter(function (it) { return it.per === 'manha'; }), tarde = plano.itens.filter(function (it) { return it.per !== 'manha'; });
     var emFerias = P.emFerias(s, d);
-    if (manha.length) h += '<section class="periodo"><h2>Manhã <small>' + (manha.some(function (it) { return it.disc !== 'fac'; }) ? (emFerias ? 'férias da faculdade: blocos extras para a UFU' : 'vestibular') : 'faculdade') + '</small></h2><ul class="itens">' + manha.map(function (it) { return htmlItem(it, d, modo); }).join('') + '</ul></section>';
-    var rotTarde = plano.tipoDia === 'simulado' ? 'simulado no horário da prova' : plano.tipoDia === 'livre' ? 'dia livre: só leitura opcional' : 'vestibular UFU, ' + s.config.tardeInicio + ' às ' + s.config.tardeFim;
+    if (manha.length) h += '<section class="periodo"><h2>Manhã <small>' + (manha.some(function (it) { return it.disc !== 'fac'; }) ? (emFerias ? 'férias da faculdade: blocos extras para a UFU' : 'prova da UFU') : 'faculdade') + '</small></h2><ul class="itens">' + manha.map(function (it) { return htmlItem(it, d, modo); }).join('') + '</ul></section>';
+    var rotTarde = plano.tipoDia === 'simulado' ? 'simulado no horário da prova' : plano.tipoDia === 'livre' ? 'dia livre: só leitura opcional' : 'prova da UFU, ' + s.config.tardeInicio + ' às ' + s.config.tardeFim;
     if (tarde.length) h += '<section class="periodo"><h2>' + (plano.tipoDia === 'simulado' ? 'Dia de simulado' : 'Tarde') + ' <small>' + rotTarde + '</small></h2><ul class="itens">' + tarde.map(function (it) { return htmlItem(it, d, modo); }).join('') + '</ul></section>';
     if (P.faculdadeAtiva(s, d)) h += '<section class="periodo"><h2>Noite <small>faculdade</small></h2><p class="muted">Aula à noite. Depois das 22h20 não há nada programado: descanso.</p></section>';
     return h;
@@ -346,7 +346,7 @@
         var n = Math.max(2, P.nivel(s, t));
         html += '<div class="revisao-grupo"><span>' + esc(App.top(t).sub) + '</span><span class="seg" data-niv="' + t + '">' + [1, 2, 3, 4].map(function (i) { return '<button type="button" class="' + (i === n ? 'on' : '') + '" data-v="' + i + '" data-dica="' + esc(U.NIVEIS[i - 1].nome) + '">' + i + '</button>'; }).join('') + '</span></div>';
       });
-      html += '<p class="pequeno muted" style="margin-top:6px">Nível 2 = comecei, ainda não resolvo sozinha. Nível 3 = resolvo as básicas, ainda erro. Nível 4 = resolvo questões de vestibular sem consulta.</p>';
+      html += '<p class="pequeno muted" style="margin-top:6px">Nível 2 = comecei, ainda não resolvo sem ajuda. Nível 3 = resolvo as básicas, ainda erro. Nível 4 = resolvo questões de vestibular sem consulta.</p>';
     }
     if (it.tipo === 'revisao' && it.grupos) {
       html += '<h3 style="margin:6px 0">Como foi cada revisão?</h3>';
@@ -363,8 +363,9 @@
       html += '<div class="linha-campos"><div class="campo"><label for="mGen">Gênero</label><select id="mGen">' + U.REDACAO.generos.map(function (g) { return '<option' + (g === gen ? ' selected' : '') + '>' + g + '</option>'; }).join('') + '</select></div><div class="campo"><label for="mTema">Tema</label><input type="text" id="mTema"></div></div>';
       html += '<label class="check"><input type="checkbox" id="mEscreveu" ' + (/Escrever|Diagnóstico/.test(it.titulo) ? 'checked' : '') + '> Escrevi um texto completo (conta no histórico de redações)</label><p class="pequeno muted">A nota pela grade da UFU pode ser registrada depois, em Desempenho > Redação.</p>';
     }
-    if (it.tipo === 'mini' || it.tipo === 'simulado' || (it.tipo === 'diagnostico' && (it.parte === 'A' || it.parte === 'B'))) {
-      var discs = it.tipo === 'diagnostico' ? (it.parte === 'A' ? ['por', 'lit', 'lin', 'his', 'geo', 'fil', 'soc'] : ['mat', 'fis', 'qui', 'bio']) : P.OBJETIVAS;
+    var partesDG = U.EDICAO.diagnostico.partes;
+    if (it.tipo === 'mini' || it.tipo === 'simulado' || (it.tipo === 'diagnostico' && partesDG[it.parte] && partesDG[it.parte].discs)) {
+      var discs = it.tipo === 'diagnostico' ? partesDG[it.parte].discs : P.OBJETIVAS;
       html += '<h3 style="margin:6px 0">Acertos por matéria</h3><p class="pequeno muted">Deixe em branco o que não fez. O resultado entra no histórico de simulados e ajusta a distribuição.</p><div class="linha-campos">' +
         discs.map(function (k) { return '<div class="campo"><label for="mS-' + k + '">' + App.disc(k).nome + ' (de ' + U.disc(k).q + ')</label><input type="number" min="0" max="' + U.disc(k).q + '" id="mS-' + k + '" data-k="' + k + '"></div>'; }).join('') + '</div>';
     }
@@ -427,7 +428,7 @@
     });
   };
   function mostrarSugestoes(sug) {
-    if (!sug || !sug.length) { App.toast('Atividade concluída ✿'); return; }
+    if (!sug || !sug.length) { App.toast('Atividade concluída ' + App.simboloTema()); return; }
     sug.forEach(function (x) {
       if (x.tipo === 'nivel') App.toast(x.texto, { rot: 'Mudar para ' + x.para, fn: function () { P.mudarNivel(st(), x.top, x.para, P.hoje()); App.salvar(); App.render(); } });
       else App.toast(x.texto);

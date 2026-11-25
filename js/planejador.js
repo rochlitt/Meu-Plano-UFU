@@ -24,7 +24,11 @@
   /* --------------------------- configuração -------------------------- */
   var PADRAO = {
     nome: '',
-    dataProva: '2027-04-04',
+    edicao: '',
+    objetivo: '',
+    curso: null,          // curso pretendido na UFU: { id, nome, campus, area }
+    cursoAtual: null,     // curso que a pessoa faz hoje: { nome, instituicao, area }
+    dataProva: '',
     idioma: 'Inglês',
     diasEstudo: [1, 2, 3, 4, 5],
     tardeInicio: '13:00', tardeFim: '17:30',
@@ -34,31 +38,72 @@
     faculdadeAtiva: true,
     ferias: [],
     blocosManhaFerias: 2,
-    folgas: ['2026-12-24', '2026-12-25', '2026-12-31', '2027-01-01', '2027-02-08', '2027-02-09', '2027-03-26'],
+    folgas: [],
     sabadoSimulado: true,
     leituraFimDeSemana: true,
     baseMatematica: true,
-    pesos: { mat: 3, fis: 2, qui: 2, bio: 2, por: 1, lit: 1, lin: 1, his: 1, geo: 1, fil: 1, soc: 1, red: 3 },
+    pesos: {},
     metaDiariaMin: 200,
     autoProxima: false,
     som: true,
     volume: 0.6
   };
 
-  var OBJETIVAS = ['mat', 'fis', 'qui', 'bio', 'por', 'lit', 'lin', 'his', 'geo', 'fil', 'soc'];
+  var OBJETIVAS = U.OBJETIVAS; // array vivo: muda quando a edição ativa muda
   var ORDEM_DIFICULDADE = { mat: 0, fis: 1, qui: 2, bio: 3, por: 4, lin: 5, lit: 6, his: 7, geo: 8, fil: 9, soc: 10 };
   var AREA_EXATA = { mat: 1, fis: 1, qui: 1, bio: 1 };
   var PRIO_W = { A: 3, M: 2, B: 1 };
   var PRIO_SCORE = { A: 30, M: 18, B: 6 };
   var INTERVALOS = { 2: [1, 7, 30], 3: [10, 40], 4: [30, 75] };
-  var ORDEM_OBRAS = ['vida', 'invencao', 'amor', 'frade', 'coral'];
-  var METAS_OBRAS = { vida: '2026-12-20', invencao: '2027-01-17', amor: '2027-02-07', frade: '2027-02-21', coral: '2027-03-07' };
+  var EDICAO_LEGADA = 'vestibular-2027-2'; // dados salvos antes das edições existirem
+  function ordemObras() { return U.OBRAS.map(function (o) { return o.id; }); }
+  function metaObra(id) { var o = U.OBRAS.filter(function (x) { return x.id === id; })[0]; return o && o.meta; }
+
+  /* ------------------------------ edições ---------------------------- */
+  function ativar(st) {
+    var ed = U.ativarEdicao(st.config.edicao);
+    if (st.config.edicao !== ed.id) st.config.edicao = ed.id;
+    _cacheTop.ref = null;
+    return ed;
+  }
+  function pesosDoCurso(ed, curso) {
+    var base = JSON.parse(JSON.stringify(ed.pesosPadrao || {}));
+    var c = curso && curso.id ? U.curso(ed, curso.id) : null;
+    if (c) Object.keys(c.pesos).forEach(function (k) { base[k] = c.pesos[k]; });
+    else if (curso && curso.pesos) Object.keys(curso.pesos).forEach(function (k) { base[k] = curso.pesos[k]; });
+    return base;
+  }
+  /* Muda a edição do estado: datas e folgas vêm da edição; níveis dos
+     conteúdos, histórico e pendências da faculdade continuam. */
+  function aplicarEdicao(st, id, opt) {
+    opt = opt || {};
+    var ed = U.EDICOES[id]; if (!ed) return null;
+    st.config.edicao = id;
+    st.config.objetivo = ed.tipo;
+    ativar(st);
+    st.config.dataProva = opt.dataProva || ed.prova.data || st.config.dataProva || addDays(hoje(), 120);
+    var h = hoje();
+    var folgas = (st.config.folgas || []).filter(function (f) { return f >= h && f < st.config.dataProva; });
+    (ed.folgas || []).forEach(function (f) { if (f >= h && folgas.indexOf(f) < 0) folgas.push(f); });
+    st.config.folgas = folgas.sort();
+    if (opt.curso !== undefined) st.config.curso = opt.curso;
+    st.config.pesos = pesosDoCurso(ed, st.config.curso);
+    invalidarFuturo(st, addDays(h, -1));
+    st.semanas = {};
+    return ed;
+  }
 
   function novoEstado() {
+    var ed = U.ativarEdicao(PADRAO.edicao || null);
+    var cfg = JSON.parse(JSON.stringify(PADRAO));
+    cfg.edicao = ed.id; cfg.objetivo = ed.tipo;
+    cfg.dataProva = ed.prova.data || addDays(hoje(), 120);
+    cfg.folgas = (ed.folgas || []).slice();
+    cfg.pesos = JSON.parse(JSON.stringify(ed.pesosPadrao || {}));
     return {
       versao: 1,
       inicio: hoje(),
-      config: JSON.parse(JSON.stringify(PADRAO)),
+      config: cfg,
       configurado: false,
       topicos: {},
       extras: [],
@@ -79,15 +124,26 @@
   function completarEstado(st) {
     var base = novoEstado();
     Object.keys(base).forEach(function (k) { if (st[k] === undefined) st[k] = base[k]; });
-    Object.keys(PADRAO).forEach(function (k) { if (st.config[k] === undefined) st.config[k] = JSON.parse(JSON.stringify(PADRAO[k])); });
-    Object.keys(PADRAO.pesos).forEach(function (k) { if (st.config.pesos[k] === undefined) st.config.pesos[k] = PADRAO.pesos[k]; });
+    var legado = st.config && !st.config.edicao && st.configurado;
+    Object.keys(PADRAO).forEach(function (k) { if (st.config[k] === undefined || (k === 'edicao' && !st.config[k])) st.config[k] = JSON.parse(JSON.stringify(PADRAO[k])); });
+    if (legado) {
+      // dados da versão 1.x: vestibular 2027-2, Ciência da Computação
+      st.config.edicao = EDICAO_LEGADA;
+      st.config.objetivo = 'vestibular';
+      if (!st.config.curso) st.config.curso = { id: 'cc', nome: 'Ciência da Computação' };
+    }
+    var ed = ativar(st);
+    if (!st.config.objetivo) st.config.objetivo = ed.tipo;
+    if (!st.config.dataProva) st.config.dataProva = ed.prova.data || addDays(hoje(), 120);
+    var pp = pesosDoCurso(ed, st.config.curso);
+    Object.keys(pp).forEach(function (k) { if (st.config.pesos[k] === undefined) st.config.pesos[k] = pp[k]; });
     return st;
   }
 
   /* ----------------------------- tópicos ----------------------------- */
   var _cacheTop = { ref: null, lista: null, mapa: null, porDisc: null };
   function todosTopicos(st) {
-    if (_cacheTop.ref === st.extras && _cacheTop.n === st.extras.length) return _cacheTop;
+    if (_cacheTop.ref === st.extras && _cacheTop.n === st.extras.length && _cacheTop.v === U.versaoTopicos) return _cacheTop;
     var lista = U.TOPICOS.concat(st.extras || []);
     var mapa = {}, porDisc = {};
     lista.forEach(function (t, i) {
@@ -95,7 +151,7 @@
       (porDisc[t.disc] = porDisc[t.disc] || []).push(t);
     });
     Object.keys(porDisc).forEach(function (k) { porDisc[k].forEach(function (t, i) { t._ord = i; }); });
-    _cacheTop = { ref: st.extras, n: st.extras.length, lista: lista, mapa: mapa, porDisc: porDisc };
+    _cacheTop = { ref: st.extras, n: st.extras.length, v: U.versaoTopicos, lista: lista, mapa: mapa, porDisc: porDisc };
     return _cacheTop;
   }
   var VAZIO = { n: 1, min: 0 };
@@ -219,7 +275,7 @@
     OBJETIVAS.forEach(function (k) { somaPQ += (c.pesos[k] || 1) * Math.sqrt(U.disc(k).q); });
     OBJETIVAS.forEach(function (k) {
       var q = U.disc(k).q, p = c.pesos[k] || 1;
-      var v = 0.5 * (q / 65) + 0.5 * (p * Math.sqrt(q) / somaPQ);
+      var v = 0.5 * (q / U.totalQuestoes()) + 0.5 * (p * Math.sqrt(q) / somaPQ);
       var dm = dominio(st, k), fd = fatorDesempenho(st, k, addDays(ws, -1));
       valor[k] = v;
       alvoRaw[k] = v * (0.35 + 0.65 * (1 - dm.m)) * fd.f;
@@ -297,7 +353,7 @@
       }
     }
     for (i = 0; i < (F.red || 0); i++) colocarFixo('redacao', i === 0 ? [2, 4, 1, 3, 5] : [4, 5, 3, 2, 1]);
-    for (i = 0; i < (F.lei || 0); i++) colocarFixo('leitura', [3, 5, 1, 2, 4]);
+    for (i = 0; i < (U.OBRAS.length ? F.lei || 0 : 0); i++) colocarFixo('leitura', [3, 5, 1, 2, 4]);
     for (i = 0; i < nMini; i++) colocarFixo('mini', [5, 4, 3]);
 
     var C = 0; dias.forEach(function (d) { C += Math.max(0, cap[d]); });
@@ -337,7 +393,7 @@
     });
 
     // motivos
-    var nomes = function (k) { return U.disc(k).nome; };
+    var nomes = function (k) { return U.disc(k).nome; }, c0 = st.config;
     var prevSemana = st.semanas[addDays(ws, -7)];
     if (dist.diagNovo) {
       info.motivos.push('Distribuição recalculada com o seu diagnóstico (sem suavização, só desta vez).');
@@ -347,7 +403,8 @@
         else if (fz.fonte && fz.desempenho < 1) info.motivos.push(U.disc(k).nome + ': ' + Math.round(fz.fonte.taxa * 100) + '% no diagnóstico, base boa; mantém prática e revisões.');
       });
     } else if (!anterior) {
-      info.motivos.push('Primeira distribuição: peso no curso × número de questões × quanto falta aprender. Matemática (peso 3, 10 questões) e as Ciências da Natureza (peso 2) recebem mais tempo; nenhuma matéria fica de fora.');
+      var maiores = OBJETIVAS.slice().sort(function (a, b) { return dist.cotas[b] - dist.cotas[a]; }).slice(0, 2);
+      info.motivos.push('Primeira distribuição: peso no curso × número de questões × quanto falta aprender. ' + (OBJETIVAS.length > 1 ? maiores.map(function (k) { return nomes(k) + ' (peso ' + (c0.pesos[k] || 1) + ', ' + U.disc(k).q + ' questões)'; }).join(' e ') + ' recebem mais tempo; nenhuma matéria fica de fora.' : 'Toda a prova objetiva é de ' + nomes(OBJETIVAS[0]) + ', então todo o tempo de conteúdo vai para ela, com redação toda semana.'));
     } else {
       var prevC = 0; Object.keys(prevSemana.aloc || {}).forEach(function (k) { prevC += prevSemana.aloc[k]; });
       if (prevC && C < prevC * 0.8) info.motivos.push('Semana mais curta (folgas ou feriados): todas as matérias têm menos blocos, sem mudar as prioridades.');
@@ -647,15 +704,17 @@
     return { titulo: 'Escrever: ' + g2, sub: g2, detalhe: ['Escolha uma proposta (provas anteriores da UFU ou um tema atual).', 'Planeje em 10 min: tese, argumentos e interlocutor.', 'Escreva em até ' + tempo + ' min, entre 15 e 34 linhas.', 'Registre a redação em Desempenho; a nota pode vir depois.'] };
   }
   function obraAtual(st) {
-    for (var i = 0; i < ORDEM_OBRAS.length; i++) {
-      var o = st.obras[ORDEM_OBRAS[i]];
-      if (!o || !o.concluida) return ORDEM_OBRAS[i];
+    var ordem = ordemObras();
+    for (var i = 0; i < ordem.length; i++) {
+      var o = st.obras[ordem[i]];
+      if (!o || !o.concluida) return ordem[i];
     }
     return null;
   }
   function itemLeitura(st, d) {
     var F = fase(st, d), id = obraAtual(st);
     var obra = id ? U.OBRAS.filter(function (o) { return o.id === id; })[0] : null;
+    if (!U.OBRAS.length) return null;
     if (F.id === 'ufu' || F.id === 'reta' || !obra) {
       var idx = Math.floor(diff(st.inicio, d) / 7) % U.OBRAS.length;
       var ob = U.OBRAS[idx];
@@ -664,20 +723,15 @@
     var o = st.obras[id] || {}, meta = '';
     if (o.total) {
       var restantes = Math.max(0, o.total - (o.lidas || 0));
-      var semanas = Math.max(1, Math.ceil(diff(d, METAS_OBRAS[id] || addDays(d, 21)) / 7));
+      var semanas = Math.max(1, Math.ceil(diff(d, metaObra(id) || addDays(d, 21)) / 7));
       var porSessao = Math.ceil(restantes / (semanas * (st.config.leituraFimDeSemana ? 2 : 1)));
       meta = 'Meta: cerca de ' + porSessao + ' páginas (faltam ' + restantes + ').';
     } else meta = 'Informe o número de páginas da sua edição na aba Obras para eu calcular a meta.';
     return { titulo: 'Ler: ' + obra.titulo, sub: obra.autor + ' · ' + obra.genero, obra: obra.id, detalhe: [meta, 'Anote em 3 linhas: o que aconteceu, quem apareceu e o tema do trecho.', 'Marque trechos que chamarem atenção pela linguagem.'] };
   }
   function itemMini(st, d) {
-    var areas = [
-      { t: 'Ciências da Natureza', q: '15 questões (5 de Física, 5 de Química, 5 de Biologia)' },
-      { t: 'Matemática', q: '10 questões de Matemática + 5 de Física' },
-      { t: 'Ciências Humanas', q: '20 questões (História, Geografia, Filosofia, Sociologia)' },
-      { t: 'Linguagens', q: '20 questões (Português, Literatura, Língua estrangeira)' }
-    ];
-    var a = areas[Math.floor(diff(st.inicio, d) / 7) % 4];
+    var areas = U.EDICAO.miniSimulados;
+    var a = areas[Math.floor(diff(st.inicio, d) / 7) % areas.length];
     return { titulo: 'Mini-simulado: ' + a.t, sub: a.q, detalhe: ['Use questões de provas anteriores da UFU.', 'Cronometre: cerca de 2,5 a 3 min por questão.', 'Registre o resultado por matéria em Desempenho.'] };
   }
 
@@ -685,22 +739,25 @@
   var _seq = 0;
   function novoId(d) { _seq = (_seq + 1) % 100000; return d.replace(/-/g, '') + '-' + Date.now().toString(36).slice(-4) + _seq.toString(36); }
 
+  /* Devolve o índice do dia do diagnóstico que falta fazer (0, 1...) ou null. */
   function diagnosticoPendente(st, d) {
     if (st.simulados.some(function (s) { return s.tipo === 'diagnostico' && s.completo; })) return null;
     if (st.diagDispensado) return null;
     if (diff(st.inicio, d) > 21 && !(st.diagAgendado === d)) return null;
-    var feitoA = false, feitoB = false, falhas = 0;
+    var feitas = {}, falhas = 0, dias = U.EDICAO.diagnostico.dias;
     Object.keys(st.planos).forEach(function (pd) {
       if (pd >= d) return;
       (st.planos[pd].itens || []).forEach(function (it) {
-        if (it.tipo === 'diagnostico' && it.status === 'feito') { if (it.parte === 'A') feitoA = true; if (it.parte === 'B') feitoB = true; }
-        if (it.tipo === 'diagnostico' && (it.parte === 'A' || it.parte === 'B') && (it.status === 'perdido' || it.status === 'pulado')) falhas++;
+        if (it.tipo !== 'diagnostico' || it.parte === 'C') return;
+        if (it.status === 'feito') feitas[it.parte] = true;
+        if (it.status === 'perdido' || it.status === 'pulado') falhas++;
       });
     });
     var agendado = st.diagAgendado && st.diagAgendado === d;
     if (falhas >= 2 && !agendado) return null;
-    if (!feitoA) return 'A';
-    if (!feitoB) return 'B';
+    for (var i = 0; i < dias.length; i++) {
+      if (!feitas[dias[i][0]]) return i;
+    }
     return null;
   }
 
@@ -723,17 +780,19 @@
 
     if (F.id === 'prova') {
       plano.tipoDia = 'prova';
-      if (d === c.dataProva) add({ per: 'manha', ini: toMin('08:45'), fim: toMin('15:30'), tipo: 'descanso', disc: 'ger', titulo: 'Vestibular UFU 2027-2', sub: 'Portões fecham às 9h45. Prova das 10h às 15h30.', min: 0, prio: 'A', opcional: true });
+      var PR = U.PROVA;
+      if (d === c.dataProva) add({ per: 'manha', ini: toMin(PR.portoes), fim: toMin(PR.fim), tipo: 'descanso', disc: 'ger', titulo: U.EDICAO.nome, sub: 'Portões fecham às ' + PR.fecha.replace(':00', 'h').replace(':', 'h') + '. Prova das ' + PR.inicio.replace(':00', 'h') + ' às ' + PR.fim.replace(':00', 'h').replace(':', 'h') + '.', min: 0, prio: 'A', opcional: true });
       return plano;
     }
     if (simuladoCompletoEm(st, d)) {
       plano.tipoDia = 'simulado';
-      add({ per: 'manha', ini: toMin('10:00'), fim: toMin('15:30'), tipo: 'simulado', disc: 'sim', titulo: 'Simulado completo no horário real da UFU', sub: '65 questões + redação em 5h30', detalhe: ['Use uma prova anterior da UFU (o formato com 65 questões começou em 2026/2).', 'Faça das 10h às 15h30, como no dia da prova, com redação no fim.', 'Na segunda-feira haverá uma sessão de correção.', 'Registre o resultado por matéria em Desempenho > Simulados.'], min: 330, prio: 'A', motivo: 'Simulados completos mensais treinam resistência e gestão de tempo; o resultado ajusta a distribuição das próximas semanas.' });
+      var SM = U.EDICAO.simulado;
+      add({ per: 'manha', ini: toMin(SM.ini), fim: toMin(SM.fim), tipo: 'simulado', disc: 'sim', titulo: SM.titulo, sub: SM.sub, detalhe: SM.detalhe.slice(), min: toMin(SM.fim) - toMin(SM.ini), prio: 'A', motivo: 'Simulados completos treinam resistência e gestão de tempo; o resultado ajusta a distribuição das próximas semanas.' });
       return plano;
     }
     if (F.id === 'vespera' && diaDeEstudo(st, d)) {
       plano.tipoDia = 'vespera';
-      add({ per: 'tarde', ini: toMin('14:00'), fim: toMin('14:40'), tipo: 'revisao', disc: 'ger', titulo: 'Revisão leve: fórmulas e anotações das obras', min: 40, prio: 'M', detalhe: ['Só leitura leve. Nada de conteúdo novo.'] });
+      add({ per: 'tarde', ini: toMin('14:00'), fim: toMin('14:40'), tipo: 'revisao', disc: 'ger', titulo: U.OBRAS.length ? 'Revisão leve: fórmulas e anotações das obras' : 'Revisão leve: anotações e resumos', min: 40, prio: 'M', detalhe: ['Só leitura leve. Nada de conteúdo novo.'] });
       add({ per: 'tarde', ini: toMin('15:00'), fim: toMin('15:20'), tipo: 'descanso', disc: 'ger', titulo: 'Separar documento com foto, caneta preta e água; conferir o local de prova', min: 20, prio: 'A' });
       plano.notas.push(textoFase('vespera'));
       return plano;
@@ -743,7 +802,7 @@
       if (ehFolga(st, d)) plano.notas.push('Folga programada. Descansar também faz parte do plano.');
       if (c.leituraFimDeSemana && (dow(d) === 6 || dow(d) === 0) && (F.id === 'base' || F.id === 'construcao') && obraAtual(st)) {
         var li = itemLeitura(st, d);
-        add({ per: 'tarde', ini: toMin('16:00'), fim: toMin('16:40'), tipo: 'leitura', disc: 'lit', titulo: li.titulo, sub: li.sub, obra: li.obra, detalhe: li.detalhe, min: 40, prio: 'B', opcional: true, motivo: 'Opcional. São 5 obras e o bloco semanal de leitura não basta para terminá-las com folga; ler um pouco no fim de semana evita correria em março.' });
+        add({ per: 'tarde', ini: toMin('16:00'), fim: toMin('16:40'), tipo: 'leitura', disc: 'lit', titulo: li.titulo, sub: li.sub, obra: li.obra, detalhe: li.detalhe, min: 40, prio: 'B', opcional: true, motivo: 'Opcional. São ' + U.OBRAS.length + ' obras e o bloco semanal de leitura não basta para terminá-las com folga; ler um pouco no fim de semana evita correria no último mês.' });
       }
       return plano;
     }
@@ -786,19 +845,18 @@
 
     // diagnóstico
     var diag = opt.simular ? null : diagnosticoPendente(st, d);
-    if (diag) {
+    if (diag != null) {
       var rev = unidades.filter(function (u) { return u.tipo === 'revisao'; });
       var nb = blocos(st, d).length;
       unidades = [];
-      if (diag === 'A') {
-        unidades.push({ tipo: 'diagnostico', h: Math.min(6, nb * 2 - 1), parte: 'A' });
-      } else {
-        unidades.push({ tipo: 'diagnostico', h: Math.min(4, nb * 2 - 3), parte: 'B' });
-        unidades.push({ tipo: 'diagnostico', h: 2, parte: 'R' });
-      }
-      var usadas = unidades.reduce(function (s, u) { return s + u.h; }, 0);
+      var DG = U.EDICAO.diagnostico, partesDia = DG.dias[diag], usadas = 0;
+      partesDia.forEach(function (pt, j) {
+        var depois = partesDia.slice(j + 1).reduce(function (s2, q) { return s2 + DG.partes[q].h; }, 0);
+        var h = Math.max(1, Math.min(DG.partes[pt].h, nb * 2 - 1 - depois - usadas));
+        unidades.push({ tipo: 'diagnostico', h: h, parte: pt }); usadas += h;
+      });
       if (nb * 2 - usadas >= 1) unidades.push({ tipo: 'diagnostico', h: nb * 2 - usadas, parte: 'C' });
-      plano.notas.push('Simulado diagnóstico (parte ' + (diag === 'A' ? '1 de 2' : '2 de 2') + '). Os erros não são fracasso: eles mostram onde começar.');
+      plano.notas.push('Simulado diagnóstico' + (DG.dias.length > 1 ? ' (parte ' + (diag + 1) + ' de ' + DG.dias.length + ')' : '') + '. Os erros não são fracasso: eles mostram onde começar.');
       void rev;
     } else {
       // correção do simulado de sábado
@@ -962,11 +1020,12 @@
           return false;
         })();
         var r = itemRedacao(st, d, segunda);
-        return { per: per, ini: ini, fim: fim, tipo: 'redacao', disc: 'red', titulo: r.titulo, sub: r.sub, detalhe: r.detalhe, min: min, prio: 'A', compensa: u.compensa, motivo: u.compensa ? 'Remarcada: ficou pendente em ' + br(u.compensaData) + '.' : 'Redação tem peso 3 no seu curso e nota zero elimina: prática semanal com evolução gradual.' };
+        return { per: per, ini: ini, fim: fim, tipo: 'redacao', disc: 'red', titulo: r.titulo, sub: r.sub, detalhe: r.detalhe, min: min, prio: 'A', compensa: u.compensa, motivo: u.compensa ? 'Remarcada: ficou pendente em ' + br(u.compensaData) + '.' : (c.pesos.red > 1 ? 'Redação tem peso ' + c.pesos.red + ' no seu curso e pode eliminar: prática semanal com evolução gradual.' : 'A redação pode eliminar: prática semanal com evolução gradual.') };
       }
       if (u.tipo === 'leitura') {
         var l = itemLeitura(st, d);
-        return { per: per, ini: ini, fim: fim, tipo: 'leitura', disc: 'lit', titulo: l.titulo, sub: l.sub, obra: l.obra, detalhe: l.detalhe, min: min, prio: 'A', compensa: u.compensa, motivo: u.compensa ? 'Remarcada: ficou pendente em ' + br(u.compensaData) + '.' : 'As 5 obras obrigatórias são lidas com antecedência, uma por vez, para sobrar março para revisão.' };
+        if (!l) return itemDeUnidade({ tipo: 'mistas' }, ini, fim, per);
+        return { per: per, ini: ini, fim: fim, tipo: 'leitura', disc: 'lit', titulo: l.titulo, sub: l.sub, obra: l.obra, detalhe: l.detalhe, min: min, prio: 'A', compensa: u.compensa, motivo: u.compensa ? 'Remarcada: ficou pendente em ' + br(u.compensaData) + '.' : 'As ' + U.OBRAS.length + ' obras obrigatórias são lidas com antecedência, uma por vez, para sobrar o último mês para revisão.' };
       }
       if (u.tipo === 'mini') {
         var mm = itemMini(st, d);
@@ -979,13 +1038,8 @@
         return { per: per, ini: ini, fim: fim, tipo: 'faculdade', disc: 'fac', pend: u.pend, titulo: u.titulo, sub: u.sub, detalhe: ['Foque nos exercícios e no conteúdo que mais cai.'], min: min, prio: 'A', motivo: u.motivo };
       }
       if (u.tipo === 'diagnostico') {
-        var partes = {
-          A: { titulo: 'Diagnóstico parte 1: Linguagens e Humanas', sub: 'Português 10, Literatura 5, Língua estrangeira 5, História 5, Geografia 5, Filosofia 5, Sociologia 5', detalhe: ['Use a prova oficial da UFU 2026/2 (primeira no formato de 65 questões), disponível no Portal Seleção.', 'Resolva só as 40 questões dessas matérias, sem consulta e sem pressa.', 'Chute com critério quando não souber e marque essas questões.', 'Confira o gabarito e registre os acertos em Desempenho > Simulados (tipo diagnóstico).'] },
-          B: { titulo: 'Diagnóstico parte 2: Matemática e Natureza', sub: 'Matemática 10, Física 5, Química 5, Biologia 5', detalhe: ['Mesma prova da parte 1: as 25 questões restantes.', 'Sem consulta. Marque as questões chutadas.', 'Registre os acertos por matéria em Desempenho > Simulados.'] },
-          C: { titulo: 'Corrigir o diagnóstico e registrar', sub: 'Gabarito oficial + registro no app', detalhe: ['Confira o gabarito oficial.', 'Registre os acertos por matéria em Desempenho > Simulados (tipo diagnóstico).', 'Em Conteúdos, marque como nível 3 os assuntos de Matemática que você já domina: isso libera tempo para as outras matérias.'] },
-          R: { titulo: 'Diagnóstico: redação', sub: 'Uma das propostas da prova 2026/2', detalhe: ['Escreva a redação em até 50 min.', 'Depois, avalie pela grade da UFU (80 pontos) e registre em Desempenho > Redação.'] }
-        }[u.parte];
-        return { per: per, ini: ini, fim: fim, tipo: 'diagnostico', parte: u.parte, disc: u.parte === 'R' ? 'red' : 'sim', titulo: partes.titulo, sub: partes.sub, detalhe: partes.detalhe, min: min, prio: 'A', motivo: 'Antes do cronograma definitivo: descobrir o nível inicial em cada matéria. O resultado ajusta a distribuição a partir da semana seguinte.' };
+        var partes = U.EDICAO.diagnostico.partes[u.parte];
+        return { per: per, ini: ini, fim: fim, tipo: 'diagnostico', parte: u.parte, disc: u.parte === 'R' ? 'red' : 'sim', titulo: partes.titulo, sub: partes.sub, detalhe: partes.detalhe.slice(), min: min, prio: 'A', motivo: 'Antes do cronograma definitivo: descobrir o nível inicial em cada matéria. O resultado ajusta a distribuição a partir da semana seguinte.' };
       }
       return null;
     }
@@ -1268,7 +1322,7 @@
   }
 
   var API = {
-    PADRAO: PADRAO, OBJETIVAS: OBJETIVAS, ROTULOS: ROTULOS, INTERVALOS: INTERVALOS, ORDEM_OBRAS: ORDEM_OBRAS, METAS_OBRAS: METAS_OBRAS,
+    PADRAO: PADRAO, OBJETIVAS: OBJETIVAS, ROTULOS: ROTULOS, INTERVALOS: INTERVALOS, ordemObras: ordemObras, metaObra: metaObra, ativar: ativar, aplicarEdicao: aplicarEdicao, pesosDoCurso: pesosDoCurso,
     novoEstado: novoEstado, completarEstado: completarEstado,
     hoje: hoje, addDays: addDays, diff: diff, dow: dow, parse: parse, iso: iso, inicioSemana: inicioSemana, toMin: toMin, hm: hm, br: br, DIAS: DIAS,
     todosTopicos: todosTopicos, getT: getT, setT: setT, nivel: nivel, esforco: esforco,

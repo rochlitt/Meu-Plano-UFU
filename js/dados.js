@@ -1,8 +1,10 @@
 /* =====================================================================
-   Meu Plano UFU — dados do edital
-   Fonte: Edital DIRPS nº 52/2026 (Vestibular UFU 2027-2), Guia do
-   Vestibular UFU 2026 (conteúdos programáticos e quadro de pesos) e
-   lista oficial de obras do Vestibular 2027/2 (comunica.ufu.br).
+   Meu Plano UFU — dados permanentes: disciplinas e conteúdos
+   Fonte dos conteúdos: Guia do Vestibular UFU 2026 (conteúdos
+   programáticos, estáveis há várias edições).
+   O que muda a cada ano (datas, formato, obras, pesos, cursos) fica nos
+   arquivos da pasta edicoes/. Cada edição se registra com
+   UFU.registrarEdicao() e o app ativa uma delas com UFU.ativarEdicao().
    Cada linha = um subtópico rastreável. "esf" = minutos estimados para
    sair do nível 1 e chegar ao nível 3 (estimativa de planejamento).
    ===================================================================== */
@@ -29,7 +31,7 @@
 
   var NIVEIS = [
     { n: 1, nome: 'Não estudado',                 desc: 'Ainda não comecei a estudar esse conteúdo.' },
-    { n: 2, nome: 'Em aprendizado',               desc: 'Já comecei, mas ainda não consigo resolver questões sozinha.' },
+    { n: 2, nome: 'Em aprendizado',               desc: 'Já comecei, mas ainda não consigo resolver questões sem ajuda.' },
     { n: 3, nome: 'Aprendido, preciso praticar',  desc: 'Entendo a teoria e resolvo questões básicas, mas ainda erro.' },
     { n: 4, nome: 'Domínio',                      desc: 'Resolvo questões de vários níveis, inclusive de vestibular, sem consulta.' }
   ];
@@ -568,20 +570,15 @@
     ['lit.oral.afro', 'Autores afrodescendentes da literatura brasileira', 'M', [], 30]
   ]);
 
-  var OBRAS = [
-    { id: 'vida', titulo: 'Uma vida em segredo', autor: 'Autran Dourado', genero: 'Romance', base: 'lit.gen.narr' },
-    { id: 'invencao', titulo: 'Invenção e memória', autor: 'Lygia Fagundes Telles', genero: 'Contos', base: 'lit.gen.narr' },
-    { id: 'frade', titulo: 'Auto do frade: poema para vozes', autor: 'João Cabral de Melo Neto', genero: 'Drama', base: 'lit.gen.drama' },
-    { id: 'amor', titulo: 'O amor acaba', autor: 'Paulo Mendes Campos', genero: 'Crônicas', base: 'lit.gen.hibr' },
-    { id: 'coral', titulo: 'Coral e outros poemas', autor: 'Sophia de Mello Breyner Andresen', genero: 'Poesia lírica', base: 'lit.gen.lirico' }
-  ];
-  OBRAS.forEach(function (o) {
-    bloco('lit', 'Obras de leitura obrigatória', [
-      ['lit.obra.' + o.id + '.leitura', o.titulo + ' (' + o.autor + '): leitura integral', 'A', [], 40, o.genero + '. O tempo de leitura é controlado na aba Obras.'],
-      ['lit.obra.' + o.id + '.analise', o.titulo + ': estrutura, personagens ou eu lírico, temas e linguagem', 'A', ['lit.obra.' + o.id + '.leitura', o.base], 50],
-      ['lit.obra.' + o.id + '.questoes', o.titulo + ': questões e relações com outras obras e artes', 'A', ['lit.obra.' + o.id + '.analise'], 40]
-    ]);
-  });
+  /* As obras de leitura obrigatória mudam a cada edição: os conteúdos de
+     cada obra são criados por topicosDeObra() quando a edição é ativada. */
+  function topicosDeObra(o) {
+    return [
+      { id: 'lit.obra.' + o.id + '.leitura', disc: 'lit', conteudo: 'Obras de leitura obrigatória', sub: o.titulo + ' (' + o.autor + '): leitura integral', prio: 'A', pre: [], esf: 40, obs: o.genero + '. O tempo de leitura é controlado na aba Obras.', obra: true },
+      { id: 'lit.obra.' + o.id + '.analise', disc: 'lit', conteudo: 'Obras de leitura obrigatória', sub: o.titulo + ': estrutura, personagens ou eu lírico, temas e linguagem', prio: 'A', pre: ['lit.obra.' + o.id + '.leitura', o.base], esf: 50, obs: '', obra: true },
+      { id: 'lit.obra.' + o.id + '.questoes', disc: 'lit', conteudo: 'Obras de leitura obrigatória', sub: o.titulo + ': questões e relações com outras obras e artes', prio: 'A', pre: ['lit.obra.' + o.id + '.analise'], esf: 40, obs: '', obra: true }
+    ];
+  }
 
   /* ======================= LÍNGUA ESTRANGEIRA ======================= */
   bloco('lin', 'Compreensão de textos', [
@@ -1010,39 +1007,70 @@
     ['soc.con.juvenis', 'Culturas juvenis, novas tecnologias e redes sociais', 'M', [], 20]
   ]);
 
-  /* ========================= REDAÇÃO / PROVA ======================== */
-  var REDACAO = {
-    generos: ['Carta de solicitação', 'Carta de reclamação', 'Carta aberta', 'Artigo de opinião', 'Resenha crítica', 'Relato'],
-    criterios: [
-      { id: 'tema', nome: 'Proposta temática', max: 20 },
-      { id: 'genero', nome: 'Gênero discursivo', max: 20 },
-      { id: 'leitura', nome: 'Leitura dos textos, diálogo e repertório', max: 8 },
-      { id: 'coesao', nome: 'Coesão e coerência', max: 20 },
-      { id: 'conv', nome: 'Convenções da escrita', max: 12 }
-    ],
-    total: 80,
-    zeros: 'Nota zero se fugir ao tema, errar o gênero, tiver menos de 15 linhas, copiar os textos de apoio, deixar marca de identificação ou promover discriminação. Nota zero elimina.'
-  };
+  /* ====================== ÁREAS DO CONHECIMENTO ===================== */
+  /* Grandes áreas do CNPq. Nos editais de transferência da UFU, a afinidade
+     entre o curso de origem e o pretendido é definida por curso, a partir
+     das áreas do conhecimento: o app usa isto só como verificação inicial. */
+  var AREAS_CNPQ = [
+    { id: 'exatas', nome: 'Ciências Exatas e da Terra', ex: 'Matemática, Computação, Física, Química, Geociências' },
+    { id: 'biologicas', nome: 'Ciências Biológicas', ex: 'Biologia, Biotecnologia, Bioquímica' },
+    { id: 'engenharias', nome: 'Engenharias', ex: 'Engenharia Civil, Elétrica, Mecânica, Química, de Produção' },
+    { id: 'saude', nome: 'Ciências da Saúde', ex: 'Medicina, Enfermagem, Odontologia, Nutrição, Educação Física' },
+    { id: 'agrarias', nome: 'Ciências Agrárias', ex: 'Agronomia, Medicina Veterinária, Zootecnia, Engenharia Florestal' },
+    { id: 'sociais', nome: 'Ciências Sociais Aplicadas', ex: 'Direito, Administração, Economia, Ciências Contábeis, Arquitetura' },
+    { id: 'humanas', nome: 'Ciências Humanas', ex: 'Psicologia, História, Geografia, Pedagogia, Ciências Sociais' },
+    { id: 'letras', nome: 'Linguística, Letras e Artes', ex: 'Letras, Música, Artes Visuais, Teatro, Dança' },
+    { id: 'multi', nome: 'Multidisciplinar', ex: 'Bacharelados interdisciplinares, Gestão da Informação' }
+  ];
 
-  var PROVA = {
-    data: '2027-04-04',
-    inicio: '10:00',
-    duracao: '5h30',
-    questoes: 65,
-    inscricoes: '18/01 a 18/02/2027',
-    edital: 'Edital DIRPS nº 52/2026',
-    resultado1: '05/05/2027',
-    classificacao: '14/06/2027'
-  };
+  /* ============================== EDIÇÕES =========================== */
+  var EDICOES = {}, ORDEM_EDICOES = [];
+  var OBJETIVAS = [];            // matérias da prova objetiva da edição ativa (array vivo)
+  var TOPICOS_BASE = TOPICOS.slice();
 
-  root.UFU = {
+  function registrarEdicao(ed) {
+    if (!EDICOES[ed.id]) ORDEM_EDICOES.push(ed.id);
+    EDICOES[ed.id] = ed;
+    return ed;
+  }
+  function ativarEdicao(id) {
+    var ed = EDICOES[id] || EDICOES[ORDEM_EDICOES[0]];
+    if (!ed) throw new Error('Nenhuma edição registrada.');
+    API.EDICAO = ed;
+    API.PROVA = ed.prova;
+    API.REDACAO = ed.redacao;
+    API.OBRAS = ed.obras || [];
+    // questões por matéria e lista de matérias objetivas
+    DISCIPLINAS.forEach(function (d) { d.q = ed.questoes[d.id] || 0; });
+    OBJETIVAS.length = 0;
+    Object.keys(ed.questoes).forEach(function (k) { if (ed.questoes[k] > 0) OBJETIVAS.push(k); });
+    // conteúdos: base + obras da edição
+    TOPICOS.length = 0;
+    TOPICOS_BASE.forEach(function (t) { TOPICOS.push(t); });
+    API.OBRAS.forEach(function (o) { topicosDeObra(o).forEach(function (t) { TOPICOS.push(t); }); });
+    API.versaoTopicos = (API.versaoTopicos || 0) + 1;
+    return ed;
+  }
+  function listaEdicoes() { return ORDEM_EDICOES.map(function (k) { return EDICOES[k]; }); }
+  function totalQuestoes(ed) { ed = ed || API.EDICAO; var n = 0; Object.keys(ed.questoes).forEach(function (k) { n += ed.questoes[k]; }); return n; }
+  function curso(ed, id) { return (ed.cursos || []).filter(function (c) { return c.id === id; })[0] || null; }
+
+  var API = root.UFU = {
     DISCIPLINAS: DISCIPLINAS,
     NIVEIS: NIVEIS,
     PRIORIDADES: PRIORIDADES,
     TOPICOS: TOPICOS,
-    OBRAS: OBRAS,
-    REDACAO: REDACAO,
-    PROVA: PROVA,
+    OBJETIVAS: OBJETIVAS,
+    AREAS_CNPQ: AREAS_CNPQ,
+    EDICOES: EDICOES,
+    EDICAO: null, PROVA: null, REDACAO: null, OBRAS: [],
+    registrarEdicao: registrarEdicao,
+    ativarEdicao: ativarEdicao,
+    listaEdicoes: listaEdicoes,
+    totalQuestoes: totalQuestoes,
+    curso: curso,
+    topicosDeObra: topicosDeObra,
+    area: function (id) { return AREAS_CNPQ.filter(function (a) { return a.id === id; })[0] || null; },
     disc: function (id) { for (var i = 0; i < DISCIPLINAS.length; i++) if (DISCIPLINAS[i].id === id) return DISCIPLINAS[i]; return null; }
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = root.UFU;
