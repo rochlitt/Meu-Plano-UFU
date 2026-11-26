@@ -19,8 +19,9 @@ INSTALAR (uma vez só, 1 minuto)
    o atalho; o código dele está em ferramentas\criar-atalho.ps1.
 
 3. Pronto: abra pelo atalho "Meu Plano UFU" na Área de Trabalho ou no
-   menu Iniciar. Ele abre numa janela própria, sem barra
-   de endereço, como um aplicativo.
+   menu Iniciar. Ele abre numa janela própria, retangular e sem barra
+   de endereço, como um aplicativo. Se você já tinha criado o atalho,
+   crie de novo (passo 2) para ele abrir no formato retangular.
 
 ATUALIZAR PARA UMA VERSÃO NOVA (seus dados continuam)
 ------------------------------------------------------

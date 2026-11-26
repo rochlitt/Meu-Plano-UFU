@@ -30,7 +30,7 @@ O app é HTML, CSS e JavaScript puros: não precisa instalar nada nem compilar.
 **No Windows (recomendado)**
 
 1. Baixe o código (botão **Code > Download ZIP**) e extraia numa pasta definitiva, como `Documentos\MeuPlanoUFU`.
-2. Dê dois cliques em `Criar atalho na Area de Trabalho.bat`. Ele cria um atalho que abre o app no Microsoft Edge, numa janela própria, como um aplicativo. O código do script está em `ferramentas/criar-atalho.ps1`.
+2. Dê dois cliques em `Criar atalho na Area de Trabalho.bat`. Ele cria um atalho que abre o app no Microsoft Edge, numa janela própria e retangular (16:10), como um aplicativo. O código do script está em `ferramentas/criar-atalho.ps1`.
 3. Abra pelo atalho **Meu Plano UFU**.
 
 **Em outro sistema:** abra o `index.html` no Chrome ou no Edge.

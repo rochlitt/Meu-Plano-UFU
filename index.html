@@ -20,6 +20,20 @@
       var mn = localStorage.getItem('meuPlanoUFU.menu');
       if (mn === '1' || (mn !== '0' && matchMedia('(max-width: 1199px)').matches)) document.documentElement.classList.add('menu-recolhido');
     } catch (e) { /* sem armazenamento: o app aplica o tema ao carregar */ }
+    /* janela do atalho (Edge em modo app, sem barra de endereço): se abrir quase quadrada,
+       vira um retângulo 16:10 no centro da tela. Só uma vez por abertura: se a pessoa
+       mudar o tamanho depois, fica como ela deixou. Numa aba comum, não faz nada. */
+    try {
+      if (window.toolbar && !window.toolbar.visible && !sessionStorage.getItem('meuPlanoUFU.janela')) {
+        sessionStorage.setItem('meuPlanoUFU.janela', '1');
+        var aw = screen.availWidth, ah = screen.availHeight;
+        if (window.outerWidth / window.outerHeight < 1.4 && window.outerWidth < aw - 40) {
+          var jh = Math.min(Math.round(Math.min(1440, aw * 0.86) / 1.6), Math.round(ah * 0.9)), jw = Math.round(jh * 1.6);
+          window.resizeTo(jw, jh);
+          window.moveTo(Math.round((screen.availLeft || 0) + (aw - jw) / 2), Math.round((screen.availTop || 0) + (ah - jh) / 2));
+        }
+      }
+    } catch (e) { /* o navegador pode não deixar mudar a janela: fica como está */ }
   </script>
 </head>
 <body>

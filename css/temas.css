@@ -5,7 +5,7 @@
    há um fundo animado atrás do conteúdo (css/temas.css + js/temas.js).
    ============================================================ */
 
-/* ---------------- Claro: neutro, barra lateral escura ---------------- */
+/* ---------------- Claro: neutro, coluna lateral branca ---------------- */
 :root[data-tema="claro"] {
   --petala: #F3F2EF;
   --branco: #FFFFFF;
@@ -34,15 +34,15 @@
   --sombra-forte: rgba(0, 0, 0, .35);
   --sombra-media: rgba(0, 0, 0, .25);
   --toast-bg: #1B1B1D; --toast-tx: #FFFFFF;
-  --lateral-bg: #111113;
-  --lateral-borda: #1E1E21;
-  --lateral-tx: #ECEAE5;
-  --lateral-tx-2: #8E8B84;
-  --lateral-hover: #1C1C1F;
-  --lateral-ativo: #26262A;
-  --lateral-ativo-tx: #FFFFFF;
-  --marca-1: #5E5C57;
-  --marca-2: #ECEAE5;
+  --lateral-bg: #FFFFFF;
+  --lateral-borda: #E3E1DC;
+  --lateral-tx: #1B1B1D;
+  --lateral-tx-2: #6B6862;
+  --lateral-hover: #F3F2EF;
+  --lateral-ativo: #ECEAE5;
+  --lateral-ativo-tx: #000000;
+  --marca-1: #B9B5AC;
+  --marca-2: #1B1B1D;
   --timer-cheio: #1B1B1D; --timer-vazio: #E7E5E0;
   --timer-pausa: #4A6FA5; --timer-pausa-vazio: #DCE4EF;
   --timer-miolo: #FFFFFF;
@@ -122,14 +122,20 @@
 :root[data-fundo-tom="escuro"] .principal { --ameixa: #F4F2EE; --ameixa-2: #D2CFC8; --ameixa-3: #A8A59E; color: var(--ameixa); }
 :root[data-fundo-tom="claro"] .principal { --ameixa: #1B1B1D; --ameixa-2: #4E4C48; --ameixa-3: #7E7B74; color: var(--ameixa); }
 /* dentro das superfícies, o texto volta às cores do tema */
-:root[data-fundo] .principal :is(.cartao, .metricas, .itens, .navdata, .dia-col, .semana-proj, .tabela-wrap, .timer-item, .aviso, .destaque, .afinidade, .vazio, .bt, input, select, textarea, .chip, .tsimples, .seg, .fases, .estr article.texto) {
+:root[data-fundo] .principal :is(.cartao, .metricas, .itens, .navdata, .dia-col, .semana-proj, .tabela-wrap, .timer-item, .aviso, .destaque, .afinidade, .vazio, .recado, .bt, input, select, textarea, .chip, .tsimples, .seg, .fases, .estr article.texto) {
   --ameixa: var(--tx-tema); --ameixa-2: var(--tx-tema-2); --ameixa-3: var(--tx-tema-3);
 }
 :root { --tx-tema: #4A2340; --tx-tema-2: #7D5574; --tx-tema-3: #A88AA0; }
 :root[data-tema="claro"] { --tx-tema: #1B1B1D; --tx-tema-2: #5E5C57; --tx-tema-3: #9A978F; }
 :root[data-tema="escuro"] { --tx-tema: #E8EAF0; --tx-tema-2: #A3A9B8; --tx-tema-3: #6C7387; }
 /* superfícies: texto nas cores do tema e um leve vidro para o fundo aparecer */
-:root[data-fundo] .principal :is(.cartao, .metricas, .itens, .navdata, .dia-col, .semana-proj, .tabela-wrap, .destaque, .vazio, .tsimples, .fases, .estr article.texto, .estr .indice) { color: var(--ameixa); }
+:root[data-fundo] .principal :is(.cartao, .metricas, .itens, .navdata, .dia-col, .semana-proj, .tabela-wrap, .destaque, .vazio, .recado, .tsimples, .fases, .estr article.texto, .estr .indice) { color: var(--ameixa); }
+/* faixas de texto soltas sobre a cena (resumo e filtros de Conteúdos): fundo próprio, mais forte que o dos títulos */
+:root[data-fundo] .principal > :is(.resumo-niveis, .filtros) { padding: 8px 12px; border-radius: var(--raio); backdrop-filter: blur(10px); }
+:root[data-fundo-tom="escuro"] .principal > :is(.resumo-niveis, .filtros) { background: rgba(5, 8, 16, .62); }
+:root[data-fundo-tom="claro"] .principal > :is(.resumo-niveis, .filtros) { background: rgba(255, 255, 255, .72); }
+/* Flor sobre cena escura: o cartão de vidro fica mais cinza, e o rosa dos links escurece para continuar legível */
+:root[data-tema="flor"][data-fundo-tom="escuro"] .principal .cartao a { color: var(--rosa-600); }
 :root[data-fundo] .principal .cartao { background: color-mix(in srgb, var(--branco) 90%, transparent); backdrop-filter: blur(8px); }
 /* cabeçalho direto sobre a cena: contraste garantido */
 :root[data-fundo] .principal > .cabeca .contagem .num { color: var(--ameixa); }

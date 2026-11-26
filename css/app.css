@@ -18,7 +18,7 @@
   --linha: #F2D7E3;
   --linha-2: #F8E7EE;
   --lilas-50: #F3EEFB;
-  --lilas-500: #7B5CC4;
+  --lilas-500: #6E4FBA;
   --n1: #9B6FD6; --n1-bg: #F1E9FB;
   --n2: #EE9A4D; --n2-bg: #FDEBDB;
   --n3: #5B8DE0; --n3-bg: #E2ECFB;
@@ -237,11 +237,11 @@ textarea { min-height: 72px; resize: vertical; }
 .prio { font-size: 12px; font-weight: 800; white-space: nowrap; }
 .prio.A { color: var(--rosa-600); }
 .prio.M { color: var(--ameixa-2); }
-.prio.B { color: var(--ameixa-3); }
+.prio.B { color: var(--ameixa-2); }
 .nivel { display: inline-flex; gap: 3px; }
 .nivel button {
   width: 30px; height: 28px; border-radius: 9px; border: 1px solid var(--linha);
-  background: var(--branco); cursor: pointer; font-weight: 800; font-size: 13px; color: var(--ameixa-3);
+  background: var(--branco); cursor: pointer; font-weight: 800; font-size: 13px; color: var(--ameixa-2);
 }
 .nivel button:hover { border-color: var(--rosa-200); }
 .nivel button.on1 { background: var(--n1-bg); border-color: var(--n1); color: var(--n1-tx); }

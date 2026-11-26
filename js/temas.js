@@ -17,8 +17,8 @@
   var semMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var TEMAS = [
-    { id: 'auto', nome: 'Automático', desc: 'Segue o sistema', amostra: ['#111113', 'linear-gradient(90deg,#F3F2EF 50%,#0B0E15 50%)'] },
-    { id: 'claro', nome: 'Claro', desc: 'Neutro', amostra: ['#111113', '#F3F2EF'] },
+    { id: 'auto', nome: 'Automático', desc: 'Segue o sistema', amostra: ['linear-gradient(90deg,#FFFFFF calc(100% - 1px),#E3E1DC 0)', 'linear-gradient(90deg,#F3F2EF 40%,#0B0E15 40%)'] },
+    { id: 'claro', nome: 'Claro', desc: 'Neutro', amostra: ['linear-gradient(90deg,#FFFFFF calc(100% - 1px),#E3E1DC 0)', '#F3F2EF'] },
     { id: 'escuro', nome: 'Escuro', desc: 'Azul-noite', amostra: ['#07090D', '#141822'] },
     { id: 'flor', nome: 'Flor', desc: 'Rosa e branco', amostra: ['#FFFFFF', '#FDEEF3'] }
   ];
@@ -355,7 +355,7 @@
     var link = document.querySelector('link[rel="icon"]');
     if (link) { if (!iconeFlor) iconeFlor = link.href; link.href = t === 'flor' ? iconeFlor : ICONE_TECLAS; }
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = t === 'escuro' ? '#07090D' : t === 'claro' ? '#111113' : '#FFF5F8';
+    if (meta) meta.content = t === 'escuro' ? '#07090D' : t === 'claro' ? '#FFFFFF' : '#FFF5F8';
     var fundo = c.fundo || 'nenhum';
     if (fundo !== cenaId) iniciarFundo(fundo);
     try { localStorage.setItem(CHAVE_TEMA, JSON.stringify({ tema: t, fundo: fundo, tom: CENAS[fundo] ? CENAS[fundo].tom : '' })); } catch (e) { /* opcional */ }

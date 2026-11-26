@@ -18,7 +18,8 @@ $ws = New-Object -ComObject WScript.Shell
 $destinos = @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))
 foreach ($pasta in $destinos) {
   $lnk = $ws.CreateShortcut((Join-Path $pasta 'Meu Plano UFU.lnk'))
-  if ($edge) { $lnk.TargetPath = $edge; $lnk.Arguments = "--app=`"$uri`"" }
+  # janela retangular (16:10) na primeira abertura; o app também corrige se ela abrir quase quadrada
+  if ($edge) { $lnk.TargetPath = $edge; $lnk.Arguments = "--app=`"$uri`" --window-size=1280,800" }
   else { $lnk.TargetPath = $app }
   $lnk.WorkingDirectory = $raiz
   $lnk.IconLocation = $icone
