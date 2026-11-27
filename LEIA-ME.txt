@@ -193,6 +193,7 @@ js/lateral.js           coluna lateral: recolher e abrir
 img/flor.ico            ícone do atalho
 ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
 testes/                 testes do planejador (node) e das telas (Playwright)
+PENDENCIAS.md           o que falta fazer (melhorias e o que conferir)
 LICENSE                 licença do código (MIT), em nome de Lucas Rocha
                         Rodrigues; as fontes seguem a licença delas
 

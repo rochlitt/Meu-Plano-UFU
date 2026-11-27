@@ -73,6 +73,7 @@ js/provas.js          provas anteriores e caderno de erros
 js/temas.js           temas e fundos animados (canvas)
 js/lateral.js         coluna lateral recolhível
 testes/               testes do planejador e das telas
+PENDENCIAS.md         o que falta fazer (melhorias e o que conferir)
 LICENSE               licença do código (MIT)
 ```
 
