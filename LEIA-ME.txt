@@ -122,6 +122,23 @@ O DIA A DIA
    marque em "Conteúdos" o que você já domina.
 
 
+PROVAS ANTERIORES E CADERNO DE ERROS
+------------------------------------
+Provas anteriores: baixe o caderno de questões e o gabarito no Portal
+Seleção da UFU (portalselecao.ufu.br), na página do processo. No app,
+toque em "Começar com tempo": ele conta o tempo da prova e avisa quando
+acabar. Depois, "Terminei: corrigir" e informe os acertos de cada
+matéria. Nas provas de formato antigo, informe também quantas questões
+havia de cada uma. O resultado entra nos simulados e ajusta o plano.
+
+Caderno de erros: anote as questões que você errou e sabe que pode
+acertar (o que a questão pedia, por que errou, como resolver). Cada uma
+volta para você refazer depois de 1, 3, 7 e 21 dias. Na revisão, tente
+resolver antes de ver a anotação. Acertou as quatro vezes: resolvido.
+Errou: volta no dia seguinte. O Início e o Cronograma de hoje avisam
+quando há erros para refazer.
+
+
 A "IA" DO APP
 -------------
 O cronograma é montado por um motor de planejamento adaptativo que roda no
@@ -170,6 +187,7 @@ js/nucleo.js            armazenamento, gráficos, cronômetro Animodoro, som
 js/telas.js             painel, cronograma de hoje, semana
 js/telas2.js            conteúdos, desempenho, faculdade, obras, estratégia, ajustes
 js/perfil.js            primeiro acesso, prova e curso, afinidade da transferência
+js/provas.js            provas anteriores e caderno de erros
 js/temas.js             temas e fundos animados (canvas)
 js/lateral.js           coluna lateral: recolher e abrir
 img/flor.ico            ícone do atalho

@@ -51,4 +51,25 @@ P.completarEstado(antigo);
 assert.strictEqual(antigo.config.edicao, 'vestibular-2027-2');
 assert.strictEqual(antigo.config.curso.id, 'cc');
 console.log('migração da versão 1.x: ok');
+// caderno de erros: volta em 1, 3, 7 e 21 dias; errou de novo, recomeça
+var ce = P.novoEstado();
+var er = P.anotarErro(ce, { disc: 'mat', pergunta: 'p', licao: 'l' }, '2027-01-10');
+assert.strictEqual(er.prox, '2027-01-11');
+assert.strictEqual(P.errosParaRever(ce, '2027-01-10').length, 0);
+assert.strictEqual(P.errosParaRever(ce, '2027-01-11').length, 1);
+P.revisarErro(ce, er.id, true, '2027-01-11'); assert.strictEqual(er.prox, '2027-01-14');
+P.revisarErro(ce, er.id, false, '2027-01-14'); assert.strictEqual(er.fase, 0); assert.strictEqual(er.prox, '2027-01-15');
+['2027-01-15', '2027-01-18', '2027-01-25'].forEach(function (d) { P.revisarErro(ce, er.id, true, d); });
+assert.strictEqual(er.prox, '2027-02-15'); assert.ok(!er.resolvido, 'resolvido antes da quarta vez');
+P.revisarErro(ce, er.id, true, '2027-02-15');
+assert.strictEqual(er.resolvido, '2027-02-15');
+assert.strictEqual(P.errosParaRever(ce, '2027-12-31').length, 0);
+assert.strictEqual(er.hist.length, 6);
+// errou de novo num conteúdo já estudado: ele entra na revisão do dia seguinte
+ce.topicos['mat.x'] = { n: 3, min: 50, rv: '2027-03-30' };
+var er2 = P.anotarErro(ce, { disc: 'mat', top: 'mat.x', pergunta: 'p' }, '2027-03-01');
+P.revisarErro(ce, er2.id, false, '2027-03-02');
+assert.strictEqual(ce.topicos['mat.x'].rv, '2027-03-03');
+assert.strictEqual(P.completarEstado({ config: {}, topicos: {}, planos: {} }).erros.length, 0, 'estado antigo sem caderno');
+console.log('caderno de erros: ok');
 console.log('TODOS OS TESTES PASSARAM');

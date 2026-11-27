@@ -127,6 +127,7 @@
       '<label>Tipos de erro</label><div class="chips" style="margin-bottom:10px">' + App.ERROS.map(function (e) { return '<label class="check" style="margin:0 10px 0 0"><input type="checkbox" class="qErro" value="' + e[0] + '"> ' + e[1] + '</label>'; }).join('') + '</div>' +
       '<div class="campo"><label for="qObs">Principais erros</label><input type="text" id="qObs"></div>' +
       '<label class="check"><input type="checkbox" id="qRev"> Quero revisar este conteúdo em breve</label>' +
+      '<p class="pequeno muted">Uma questão que vale refazer? <button class="bt p sutil" data-acao="erro-novo">Anotar no caderno de erros</button></p>' +
       '<button class="bt pri" data-acao="q-salvar" style="margin-top:8px">Registrar questões</button></div>';
     // estatísticas por disciplina
     var linhas = P.OBJETIVAS.map(function (k) {
@@ -185,7 +186,7 @@
       '<p class="pequeno muted">Acertos por matéria. Deixe em branco o que não fez.</p><div class="linha-campos">' +
       P.OBJETIVAS.map(function (k) { return '<div class="campo"><label for="sx-' + k + '">' + App.disc(k).nome + ' (de ' + U.disc(k).q + ')</label><input type="number" min="0" max="' + U.disc(k).q + '" id="sx-' + k + '" data-sk="' + k + '"></div>'; }).join('') +
       '</div><div class="campo"><label for="sObs">Observações</label><input type="text" id="sObs" placeholder="Ex.: faltou tempo na redação"></div><button class="bt pri" data-acao="sim-salvar">Registrar simulado</button></div>';
-    var comp = sims.filter(function (x) { return x.tipo !== 'mini' && Object.keys(x.disc || {}).length >= 8; });
+    var comp = sims.filter(function (x) { return x.tipo !== 'mini' && Object.keys(x.disc || {}).length >= Math.min(8, P.OBJETIVAS.length) && (x.tipo !== 'prova' || totalSim(x).t === U.totalQuestoes()); });
     h += '<div class="cartao"><h2>Evolução nos simulados</h2>';
     if (comp.length) {
       h += App.grafLinha(comp.map(function (x) { var t = totalSim(x); return { rot: App.dataCurta(x.data), v: t.a, dica: App.dataCurta(x.data) + ' (' + nomeTipoSim(x.tipo) + '): ' + t.a + ' de ' + t.t + ' acertos' }; }), { max: 65, meta: 60, rotMeta: 'sua meta: 60', titulo: 'Acertos totais por simulado' });
@@ -197,13 +198,13 @@
       h += '<div class="cartao secao"><h2>Histórico</h2><div style="overflow-x:auto"><table class="tsimples"><thead><tr><th>Data</th><th>Tipo</th>' + P.OBJETIVAS.map(function (k) { return '<th class="num">' + App.disc(k).curto + '</th>'; }).join('') + '<th class="num">Total</th><th></th></tr></thead><tbody>' +
         sims.slice().reverse().map(function (x) {
           var t = totalSim(x);
-          return '<tr><td>' + App.dataCurta(x.data) + '</td><td>' + nomeTipoSim(x.tipo) + (x.tipo === 'diagnostico' && !x.completo ? ' <span class="tag">incompleto</span>' : '') + '</td>' + P.OBJETIVAS.map(function (k) { var r = x.disc && x.disc[k]; return '<td class="num">' + (r ? r.acertos + '/' + r.total : '—') + '</td>'; }).join('') + '<td class="num"><b>' + t.a + '/' + t.t + '</b></td><td><button class="bt p sutil" data-acao="sim-excluir" data-id="' + x.id + '">Excluir</button></td></tr>';
+          return '<tr><td>' + App.dataCurta(x.data) + '</td><td>' + (x.tipo === 'prova' && x.nome ? esc(x.nome) : nomeTipoSim(x.tipo)) + (x.tipo === 'diagnostico' && !x.completo ? ' <span class="tag">incompleto</span>' : '') + '</td>' + P.OBJETIVAS.map(function (k) { var r = x.disc && x.disc[k]; return '<td class="num">' + (r ? r.acertos + '/' + r.total : '—') + '</td>'; }).join('') + '<td class="num"><b>' + t.a + '/' + t.t + '</b></td><td><button class="bt p sutil" data-acao="sim-excluir" data-id="' + x.id + '">Excluir</button></td></tr>';
         }).join('') + '</tbody></table></div></div>';
     }
     return h;
   }
   function totalSim(x) { var t = 0, a = 0; Object.keys(x.disc || {}).forEach(function (k) { t += +x.disc[k].total; a += +x.disc[k].acertos; }); return { t: t, a: a }; }
-  function nomeTipoSim(t) { return { diagnostico: 'Diagnóstico', completo: 'Completo', mini: 'Mini por área', outro: 'Outro' }[t] || t; }
+  function nomeTipoSim(t) { return { diagnostico: 'Diagnóstico', completo: 'Completo', mini: 'Mini por área', outro: 'Outro', prova: 'Prova anterior' }[t] || t; }
   A['sim-salvar'] = function () {
     var s = st(), disc = {}, n = 0;
     App.$$('[data-sk]').forEach(function (x) { if (x.value !== '') { var k = x.getAttribute('data-sk'); disc[k] = { total: U.disc(k).q, acertos: Math.max(0, Math.min(U.disc(k).q, +x.value)) }; n++; } });
@@ -650,7 +651,7 @@
     inp.click();
   };
   A['apagar-tudo'] = function () {
-    App.confirmar('Apagar todos os dados', 'Tem certeza? Níveis, sessões, questões, simulados, redações e pendências serão apagados deste computador.', 'Apagar tudo', function () {
+    App.confirmar('Apagar todos os dados', 'Tem certeza? Níveis, sessões, questões, simulados, provas, caderno de erros, redações e pendências serão apagados deste computador.', 'Apagar tudo', function () {
       try { localStorage.removeItem(App.CHAVE); } catch (e) { /* nada */ }
       App.st = P.novoEstado(); App.salvar(true); App.aplicarTema();
       if (location.hash !== '#/inicio') location.hash = '#/inicio'; else App.render();
@@ -661,7 +662,7 @@
   /* O primeiro acesso (App.boasVindas) fica em js/perfil.js. */
 
   /* ============================== ROTEADOR =========================== */
-  var ROTAS = [['inicio', 'Início'], ['hoje', 'Cronograma de hoje'], ['semana', 'Semana e plano'], ['conteudos', 'Conteúdos'], ['desempenho', 'Desempenho'], ['faculdade', 'Faculdade'], ['obras', 'Obras'], ['estrategia', 'Estratégia'], ['ajustes', 'Ajustes']];
+  var ROTAS = [['inicio', 'Início'], ['hoje', 'Cronograma de hoje'], ['semana', 'Semana e plano'], ['conteudos', 'Conteúdos'], ['desempenho', 'Desempenho'], ['provas', 'Provas anteriores'], ['erros', 'Caderno de erros'], ['faculdade', 'Faculdade'], ['obras', 'Obras'], ['estrategia', 'Estratégia'], ['ajustes', 'Ajustes']];
   App.render = function () {
     var v = (location.hash || '').replace(/^#\/?/, '') || 'inicio';
     if (!V[v]) v = 'inicio';

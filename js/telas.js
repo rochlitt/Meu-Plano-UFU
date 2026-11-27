@@ -128,6 +128,7 @@
     if (App.semArmazenamento) h += '<div class="aviso">O navegador bloqueou o armazenamento local. Seus dados não serão salvos. Abra o app pelo atalho "Meu Plano UFU".</div>';
     var temDados = s.segmentos.length + s.questoes.length > 3;
     if (temDados && (!s.ultimoBackup || P.diff(s.ultimoBackup, P.hoje()) >= 7)) h += '<div class="aviso rosa"><span>Faz ' + (s.ultimoBackup ? P.diff(s.ultimoBackup, P.hoje()) + ' dias' : 'tempo') + ' que você não salva uma cópia dos seus dados. Leva 5 segundos.</span><button class="bt p" data-acao="backup">Salvar backup</button></div>';
+    if (App.avisoCaderno) h += App.avisoCaderno();
     var diagReg = s.simulados.some(function (x) { return x.tipo === 'diagnostico' && x.completo; });
     var diag = P.diagnosticoPendente(s, P.hoje());
     if (!diagReg && diag == null && !s.diagDispensado && P.diff(s.inicio, P.hoje()) <= 30) h += '<div class="aviso rosa"><span>O simulado diagnóstico ainda não foi registrado. Ele ajusta a distribuição das matérias ao seu nível real.</span><span><button class="bt p" data-acao="agendar-diag">Agendar para amanhã</button> <button class="bt p sutil" data-acao="dispensar-diag">Dispensar</button></span></div>';
@@ -250,6 +251,7 @@
       '<div class="cabeca-acoes"><span class="tag lilas">Fase: ' + esc(F.nome || '') + '</span>' +
       '<span class="navdata"><button data-acao="dia-ant" aria-label="Dia anterior">‹</button><span>' + esc(App.dataCurta(d)) + ' · ' + esc(P.DIAS[P.dow(d)]) + '</span><button data-acao="dia-prox" aria-label="Próximo dia">›</button></span>' +
       (d !== hoje ? '<button class="bt p" data-acao="dia-hoje">Voltar para hoje</button>' : '<button class="bt p" data-acao="replanejar" data-dica="Recalcula as atividades que ainda não começaram, usando seus dados atuais">Replanejar o resto do dia</button>') + '</div></header>';
+    if (modo === 'hoje' && App.avisoCaderno) h += App.avisoCaderno();
     if (modo === 'futuro') h += '<div class="aviso rosa"><span><b>Prévia.</b> Simulação supondo que você cumpra o plano até lá. O dia é recalculado na própria data, com seus resultados reais.</span></div>';
     if (!plano) return h + '<div class="cartao vazio">' + I.estrela + '<p>Não há registro do cronograma deste dia.</p></div>';
     if (plano.notas && plano.notas.length) h += '<div class="recado"><b>Por que o dia está assim</b><ul>' + plano.notas.slice(0, 6).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>';
@@ -366,6 +368,7 @@
     var partesDG = U.EDICAO.diagnostico.partes;
     if (it.tipo === 'mini' || it.tipo === 'simulado' || (it.tipo === 'diagnostico' && partesDG[it.parte] && partesDG[it.parte].discs)) {
       var discs = it.tipo === 'diagnostico' ? partesDG[it.parte].discs : P.OBJETIVAS;
+      if (it.tipo !== 'diagnostico') html += '<p class="aviso rosa pequeno">Fez uma prova anterior da UFU? Registre em <a href="#/provas">Provas anteriores</a>: lá os erros vão para o caderno. Aqui, deixe os acertos em branco para não contar duas vezes.</p>';
       html += '<h3 style="margin:6px 0">Acertos por matéria</h3><p class="pequeno muted">Deixe em branco o que não fez. O resultado entra no histórico de simulados e ajusta a distribuição.</p><div class="linha-campos">' +
         discs.map(function (k) { return '<div class="campo"><label for="mS-' + k + '">' + App.disc(k).nome + ' (de ' + U.disc(k).q + ')</label><input type="number" min="0" max="' + U.disc(k).q + '" id="mS-' + k + '" data-k="' + k + '"></div>'; }).join('') + '</div>';
     }

@@ -537,3 +537,45 @@ table.tab { width: 100%; border-collapse: separate; border-spacing: 0; font-size
 .perfil-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; margin: 0 0 6px; }
 .perfil-dados dt { font-size: 12px; color: var(--ameixa-2); font-weight: 700; }
 .perfil-dados dd { margin: 0; font-weight: 700; }
+
+/* ---------------- provas anteriores e caderno de erros ---------------- */
+.passos-prova { margin: 0 0 10px; padding-left: 20px; }
+.passos-prova li { margin: 6px 0; }
+.lista-provas { display: grid; }
+.linha-prova { display: flex; gap: 16px; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--linha-2); flex-wrap: wrap; }
+.linha-prova:last-child { border-bottom: none; }
+.linha-prova .tt { font-weight: 800; }
+.acoes-prova { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.prova-andamento { display: grid; grid-template-columns: 1fr auto; gap: 12px 24px; align-items: center; margin-bottom: 18px; border-color: var(--rosa-300); }
+.prova-andamento h2 { margin: 2px 0 4px; }
+.prova-andamento .acoes-prova { grid-column: 1 / -1; }
+.relogio-prova { display: grid; justify-items: end; }
+.relogio-prova #provaRelogio { font-family: var(--mono); font-size: 40px; font-weight: 700; color: var(--ameixa); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.relogio-prova #provaRelogio.estourou { color: var(--perigo); }
+.tabela-correcao td, .tabela-correcao th { padding-top: 5px; padding-bottom: 5px; }
+.in-curto { width: 76px; }
+.tabela-correcao .in-curto { text-align: right; width: 84px; padding: 6px 10px; }
+.numero-grande { font-family: var(--titulo); font-size: 44px; font-weight: 600; margin: 0; line-height: 1; color: var(--ameixa); }
+fieldset.motivos { border: none; padding: 0; margin: 0 0 12px; }
+fieldset.motivos legend { font-weight: 700; font-size: 13.5px; margin-bottom: 6px; padding: 0; }
+fieldset.motivos .check { margin: 0 12px 0 0; }
+.filtros-erros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filtros-erros select { width: auto; }
+.filtros-erros .segmentos button { white-space: nowrap; }
+@media (max-width: 420px) { .filtros-erros .segmentos button { padding-left: 9px; padding-right: 9px; } }
+.lista-erros { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.erro-cartao { border: 1px solid var(--linha); border-radius: var(--raio); padding: 12px 14px; display: grid; gap: 6px; align-content: start; background: var(--branco); }
+.erro-cartao.resolvido { opacity: .78; }
+.erro-topo { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.erro-perg { margin: 2px 0; white-space: pre-wrap; }
+.erro-licao summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ameixa-2); }
+.erro-licao p { margin: 6px 0 0; white-space: pre-wrap; }
+.erro-pe { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 4px; }
+.bolinhas { display: inline-flex; gap: 4px; }
+.bolinhas i { width: 9px; height: 9px; border-radius: 50%; background: var(--linha); display: block; }
+.bolinhas i.on { background: var(--n4); }
+#revCorpo .recado p { margin: 0; white-space: pre-wrap; }
+@media (max-width: 640px) {
+  .prova-andamento { grid-template-columns: 1fr; }
+  .relogio-prova { justify-items: start; }
+}

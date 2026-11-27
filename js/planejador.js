@@ -114,6 +114,9 @@
       segmentos: [],
       questoes: [],
       simulados: [],
+      provas: [],            // provas anteriores feitas (tentativas)
+      provasExtras: [],      // provas que a pessoa acrescentou
+      erros: [],             // caderno de erros
       redacoes: [],
       pendencias: [],
       obras: {},
@@ -1276,6 +1279,38 @@
     return out;
   }
 
+  /* ---------------------------- caderno de erros --------------------- */
+  /* Cada erro anotado volta para ser refeito depois de 1, 3, 7 e 21 dias.
+     Acertou nas quatro vezes seguidas: resolvido. Errou de novo: volta
+     para o dia seguinte, e o conteúdo dele entra na revisão do planejador. */
+  var INTERVALOS_ERRO = [1, 3, 7, 21];
+  function anotarErro(st, e, d) {
+    e.id = e.id || ('e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+    e.criado = e.criado || d;
+    e.fase = 0; e.prox = addDays(d, INTERVALOS_ERRO[0]); e.hist = []; e.resolvido = null;
+    st.erros.push(e);
+    return e;
+  }
+  function revisarErro(st, id, ok, d) {
+    var e = st.erros.filter(function (x) { return x.id === id; })[0];
+    if (!e) return null;
+    e.hist.push({ d: d, ok: !!ok });
+    if (ok) {
+      e.fase++;
+      if (e.fase >= INTERVALOS_ERRO.length) { e.resolvido = d; e.prox = null; }
+      else e.prox = addDays(d, INTERVALOS_ERRO[e.fase]);
+    } else {
+      e.fase = 0; e.prox = addDays(d, 1); e.resolvido = null;
+      var x = e.top && st.topicos[e.top];
+      if (x && x.n >= 2 && (!x.rv || x.rv > addDays(d, 1))) x.rv = addDays(d, 1);
+    }
+    return e;
+  }
+  function errosParaRever(st, d) {
+    return st.erros.filter(function (e) { return !e.resolvido && e.prox && e.prox <= d; })
+      .sort(function (a, b) { return a.prox < b.prox ? -1 : a.prox > b.prox ? 1 : (a.criado < b.criado ? -1 : 1); });
+  }
+
   /* ------------------------------- projeção -------------------------- */
   function projetar(st, ateData) {
     var sim = JSON.parse(JSON.stringify(st));
@@ -1337,7 +1372,7 @@
     obterSemana: obterSemana, montarSemana: montarSemana,
     gerarDia: gerarDia, garantirPlano: garantirPlano, replanejarRestante: replanejarRestante, invalidarFuturo: invalidarFuturo,
     concluirItem: concluirItem, pularItem: pularItem, desfazerItem: desfazerItem, acharItem: acharItem,
-    registrarQuestoes: registrarQuestoes, registrarEstudo: registrarEstudo, registrarRevisao: registrarRevisao, mudarNivel: mudarNivel,
+    registrarQuestoes: registrarQuestoes, anotarErro: anotarErro, revisarErro: revisarErro, errosParaRever: errosParaRever, INTERVALOS_ERRO: INTERVALOS_ERRO, registrarEstudo: registrarEstudo, registrarRevisao: registrarRevisao, mudarNivel: mudarNivel,
     revisoesVencidas: revisoesVencidas, gruposRevisao: gruposRevisao, faculdadeAtiva: faculdadeAtiva, ehFolga: ehFolga, diagnosticoPendente: diagnosticoPendente, projetar: projetar, capacidade: capacidade, registrarDiario: registrarDiario,
     planejarManha: planejarManha, rotuloTipo: rotuloTipo, horasPadrao: horasPadrao, obraAtual: obraAtual, PASSOS: PASSOS
   };

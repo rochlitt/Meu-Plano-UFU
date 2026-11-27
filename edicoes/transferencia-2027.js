@@ -38,6 +38,15 @@
     questoes: { por: 15 },
     linguaEstrangeira: null,
 
+    /* Provas anteriores para treinar (tela Provas anteriores). */
+    provasAnteriores: {
+      onde: 'Portal Seleção da UFU, na página da Transferência Facultativa: caderno de questões e gabarito definitivo.',
+      link: 'https://www.portalselecao.ufu.br/',
+      lista: [
+        { id: 'transf-2025-2', nome: 'Transferência Facultativa 2025-2', data: '2025-08-17', formato: '15 questões de Língua Portuguesa e a redação, em até 2 horas', duracaoMin: 120, questoes: { por: 15 } }
+      ]
+    },
+
     /* O edital de transferência define a proposta e a grade da redação.
        Até ele sair, o app treina com os gêneros e a grade do vestibular. */
     redacao: {

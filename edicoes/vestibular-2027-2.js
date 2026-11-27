@@ -34,6 +34,21 @@
     questoes: { mat: 10, fis: 5, qui: 5, bio: 5, por: 10, lit: 5, lin: 5, his: 5, geo: 5, fil: 5, soc: 5 },
     linguaEstrangeira: ['Inglês', 'Espanhol', 'Francês'],
 
+    /* Provas anteriores para treinar (tela Provas anteriores). O caderno de
+       questões e o gabarito ficam no Portal Seleção da UFU, na página de cada
+       processo. "questoes" é o número de questões de cada matéria; null quando
+       o formato era outro: a pessoa confere no caderno e informa na correção.
+       duracaoMin inclui a redação. */
+    provasAnteriores: {
+      onde: 'Portal Seleção da UFU, na página do processo: caderno de questões e gabarito definitivo.',
+      link: 'https://www.portalselecao.ufu.br/',
+      lista: [
+        { id: 'vest-2026-2', nome: 'Vestibular UFU 2026-2', data: '2026-05-17', formato: '65 questões objetivas e a redação, no mesmo dia (o formato atual)', duracaoMin: 330, questoes: { mat: 10, fis: 5, qui: 5, bio: 5, por: 10, lit: 5, lin: 5, his: 5, geo: 5, fil: 5, soc: 5 } },
+        { id: 'vest-2025-2', nome: 'Vestibular UFU 2025-2', data: '2025-04-27', formato: 'Formato anterior, em duas fases: confira no caderno quantas questões havia de cada matéria', duracaoMin: null, questoes: null },
+        { id: 'vest-2024-2', nome: 'Vestibular UFU 2024-2', data: null, formato: 'Formato anterior, em duas fases: confira no caderno quantas questões havia de cada matéria', duracaoMin: null, questoes: null }
+      ]
+    },
+
     redacao: {
       generos: ['Carta de solicitação', 'Carta de reclamação', 'Carta aberta', 'Artigo de opinião', 'Resenha crítica', 'Relato'],
       criterios: [

@@ -5,14 +5,15 @@
    e falha se aparecer algum erro no console ou a mensagem "Algo deu errado".
    Também mede a coluna lateral quadro a quadro ao recolher e abrir e
    confere o fundo: parado por padrão, o interruptor de movimento e o
-   estilo ASCII. */
+   estilo ASCII. E faz uma prova anterior inteira: tempo, aviso do fim,
+   correção, erros no caderno e a revisão deles. */
 'use strict';
 var path = require('path'), fs = require('fs');
 var chromium = require('playwright').chromium;
 var raiz = path.join(__dirname, '..');
 var url = 'file://' + path.join(raiz, 'index.html');
 var capturas = process.argv[2] || null;
-var TELAS = ['inicio', 'hoje', 'semana', 'conteudos', 'desempenho', 'faculdade', 'obras', 'estrategia', 'ajustes'];
+var TELAS = ['inicio', 'hoje', 'semana', 'conteudos', 'desempenho', 'provas', 'erros', 'faculdade', 'obras', 'estrategia', 'ajustes'];
 
 function estadoLegado() {
   // como um backup da versão 1.1: sem edição, sem curso
@@ -184,6 +185,84 @@ async function fundo(browser) {
   return erros;
 }
 
+// prova anterior com tempo, correção, erros no caderno e revisão
+async function provasECaderno(browser) {
+  var ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  var p = await ctx.newPage(), erros = [];
+  p.on('pageerror', function (e) { erros.push(e.message); });
+  p.on('console', function (m) { if (m.type() === 'error') erros.push(m.text()); });
+  await p.addInitScript(function (txt) { if (!sessionStorage.getItem('semeado')) { localStorage.setItem('meuPlanoUFU.v1', txt); sessionStorage.setItem('semeado', '1'); } }, JSON.stringify(estadoLegado()));
+  await p.goto(url + '#/provas'); await p.waitForTimeout(300);
+  var linhas = await p.$$eval('.linha-prova', function (ls) { return ls.map(function (l) { return l.textContent; }); });
+  if (linhas.length !== 3) erros.push('provas na lista: ' + linhas.length);
+  if (!/2026-2.*Sugestão/.test(linhas[0] || '')) erros.push('a prova de 2026-2 não veio como sugestão');
+  // começa com o tempo real
+  await p.click('[data-acao="prova-comecar"][data-id="vest-2026-2"]');
+  if (await p.inputValue('#pDur') !== '330') erros.push('tempo da prova de 2026-2 não é 330 min');
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(1200);
+  var rel = await p.textContent('#provaRelogio');
+  if (!/^5:(29|30):\d\d$/.test(rel)) erros.push('relógio da prova: ' + rel);
+  // o tempo acaba: avisa e o relógio passa a contar o excedente
+  await p.evaluate(function () { App.provaEmAndamento().inicio -= 331 * 60000; });
+  await p.waitForTimeout(1300);
+  if (!/Acabou o tempo da prova/.test(await p.textContent('#toasts'))) erros.push('não avisou o fim do tempo');
+  if (!(await p.getAttribute('#provaRelogio', 'class') || '').includes('estourou')) erros.push('relógio não marca o tempo estourado');
+  // correção: 4 erros em Matemática, o resto certo
+  await p.click('[data-acao="prova-terminei"]');
+  var tempo = +(await p.inputValue('#pTempo'));
+  if (tempo < 330 || tempo > 333) erros.push('tempo usado: ' + tempo);
+  var discs = await p.$$eval('[data-pq]', function (xs) { return xs.map(function (x) { return [x.getAttribute('data-pq'), +x.value]; }); });
+  for (var d of discs) await p.fill('[data-pa="' + d[0] + '"]', String(d[0] === 'mat' ? 6 : d[1]));
+  if (!/61 de 65/.test(await p.textContent('#pSoma'))) erros.push('soma na correção: ' + await p.textContent('#pSoma'));
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(300);
+  var est = await p.evaluate(function () { var s = App.st, t = s.provas[0], sim = s.simulados.filter(function (x) { return x.tipo === 'prova'; })[0]; return { estado: t && t.estado, mat: t && t.res.mat, sim: sim && sim.disc.mat, tent: sim && sim.tentativa === t.id }; });
+  if (est.estado !== 'feita' || !est.mat || est.mat.acertos !== 6 || !est.sim || !est.tent) erros.push('correção não salva: ' + JSON.stringify(est));
+  // anota os erros a partir do aviso
+  await p.click('#toasts button:has-text("Anotar os erros")'); await p.waitForSelector('#ePerg');
+  if (await p.inputValue('#eDisc') !== 'mat') erros.push('a matéria com erros não veio escolhida');
+  await p.fill('#eNum', '7'); await p.fill('#ePerg', 'Velocidade média em dois trechos'); await p.fill('#eLicao', 'Média harmônica: 72 km/h');
+  await p.check('input[name=eMot][value=formula]');
+  await p.click('.modal .rodape button:has-text("Salvar e anotar outro")'); await p.waitForTimeout(150);
+  if (!/1 de 4/.test(await p.textContent('#eCont'))) erros.push('contador de erros anotados: ' + await p.textContent('#eCont'));
+  if (await p.inputValue('#ePerg') !== '') erros.push('o formulário não limpou para o próximo erro');
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(150);
+  if (!(await p.$('.modal'))) erros.push('salvou um erro vazio');
+  await p.fill('#ePerg', 'Área do triângulo inscrito'); await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(200);
+  var ce = await p.evaluate(function () { return App.st.erros.map(function (e) { return { disc: e.disc, q: e.origem.q, t: !!e.origem.tentativa, mot: e.motivo, prox: e.prox }; }); });
+  if (ce.length !== 2 || ce[0].q !== '7' || !ce[0].t || ce[0].mot !== 'formula') erros.push('erros no caderno: ' + JSON.stringify(ce));
+  if (!/2 de 4 anotados/.test(await p.textContent('#principal'))) erros.push('histórico não mostra os erros anotados');
+  // acertos maiores que as questões são recusados (formato antigo: a pessoa informa as questões)
+  await p.click('[data-acao="prova-registrar"][data-id="vest-2025-2"]');
+  if (await p.inputValue('[data-pq="mat"]') !== '') erros.push('formato antigo veio com questões preenchidas');
+  await p.fill('[data-pq="mat"]', '12'); await p.fill('[data-pa="mat"]', '13');
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(150);
+  if (!(await p.$('.modal'))) erros.push('aceitou mais acertos do que questões');
+  await p.click('.modal .rodape button:has-text("Cancelar")');
+  // caderno: nada para hoje; o aviso aparece quando os erros vencem
+  await p.evaluate(function () { location.hash = '#/erros'; }); await p.waitForTimeout(200);
+  if (!/Nada para hoje/.test(await p.textContent('#principal'))) erros.push('caderno deveria estar sem erros para hoje');
+  await p.evaluate(function () { App.st.erros.forEach(function (e) { e.prox = App.P.hoje(); }); App.salvar(true); location.hash = '#/inicio'; }); await p.waitForTimeout(200);
+  if (!/2 erros do caderno para refazer hoje/.test(await p.textContent('#principal'))) erros.push('Início não avisa os erros para refazer');
+  // revisão: tenta antes de ver a anotação
+  await p.click('#principal [data-acao="revisar-erros"]'); await p.waitForSelector('#revCorpo');
+  if (await p.isVisible('#revResp')) erros.push('a anotação apareceu antes da tentativa');
+  await p.click('[data-r="ver"]'); await p.click('[data-r="acertei"]');
+  await p.click('[data-r="ver"]'); await p.click('[data-r="errei"]');
+  if (!/acertou 1/.test(await p.textContent('#revCorpo'))) erros.push('resumo da revisão: ' + await p.textContent('#revCorpo'));
+  var fases = await p.evaluate(function () { var P = App.P, h = P.hoje(); return App.st.erros.map(function (e) { return [e.fase, P.diff(h, e.prox)]; }); });
+  if (JSON.stringify(fases) !== '[[1,3],[0,1]]') erros.push('intervalos depois da revisão: ' + JSON.stringify(fases));
+  // tudo continua salvo depois de abrir de novo; excluir a prova tira o simulado
+  await p.reload(); await p.waitForTimeout(300);
+  var n = await p.evaluate(function () { return [App.st.provas.length, App.st.erros.length]; });
+  if (n[0] !== 1 || n[1] !== 2) erros.push('depois de abrir de novo: ' + n);
+  await p.evaluate(function () { location.hash = '#/provas'; }); await p.waitForTimeout(200);
+  await p.click('[data-acao="prova-excluir"]'); await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(150);
+  n = await p.evaluate(function () { return [App.st.provas.length, App.st.simulados.filter(function (x) { return x.tipo === 'prova'; }).length, App.st.erros.length]; });
+  if (JSON.stringify(n) !== '[0,0,2]') erros.push('excluir a prova: ' + n);
+  await ctx.close();
+  return erros;
+}
+
 (async function () {
   if (capturas) fs.mkdirSync(capturas, { recursive: true });
   var browser = await chromium.launch();
@@ -217,6 +296,9 @@ async function fundo(browser) {
   var e4 = await fundo(browser);
   console.log('fundo (parado por padrão, movimento e ASCII): ' + (e4.length ? 'ERROS\n  ' + e4.join('\n  ') : 'ok'));
   falhas += e4.length;
+  var e5 = await provasECaderno(browser);
+  console.log('provas anteriores e caderno de erros: ' + (e5.length ? 'ERROS\n  ' + e5.join('\n  ') : 'ok'));
+  falhas += e5.length;
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
   console.log('TODAS AS TELAS OK');
