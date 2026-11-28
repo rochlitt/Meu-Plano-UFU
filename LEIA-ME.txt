@@ -55,9 +55,18 @@ CUIDADOS COM OS DADOS
   próprios dados.
 - Não use "Limpar dados de navegação > Cookies e dados de sites" no Edge:
   isso apaga os dados do app.
-- Faça backup toda semana: Ajustes > Salvar backup. Gera um arquivo .json
-  na pasta Downloads. Guarde no Google Drive ou num pendrive.
-  O próprio painel avisa quando faz mais de 7 dias.
+- Melhor ainda: ligue o backup automático (Ajustes > Seus dados >
+  Escolher pasta). O app grava sozinho, na pasta escolhida, a cópia mais
+  recente a cada mudança (meu-plano-ufu-backup.json) e uma cópia de cada
+  dia (ficam as 14 mais recentes). Escolha uma pasta do Google Drive para
+  computador e as cópias vão para a nuvem. Antes de "Apagar todos os
+  dados" ou "Restaurar backup", ele guarda uma cópia à parte.
+  Ao abrir o app, o Edge pode pedir a permissão de novo: o Início mostra
+  o botão "Continuar o backup". Se aparecer a opção de permitir sempre,
+  escolha-a.
+- Sem o backup automático, faça backup toda semana: Ajustes > Salvar
+  backup. Gera um arquivo .json na pasta Downloads. Guarde no Google
+  Drive ou num pendrive. O próprio painel avisa quando faz mais de 7 dias.
 - Se mudar a pasta de lugar ou trocar de computador: Ajustes > Restaurar
   backup.
 
@@ -188,6 +197,7 @@ js/telas.js             painel, cronograma de hoje, semana
 js/telas2.js            conteúdos, desempenho, faculdade, obras, estratégia, ajustes
 js/perfil.js            primeiro acesso, prova e curso, afinidade da transferência
 js/provas.js            provas anteriores e caderno de erros
+js/backup.js            backup automático numa pasta escolhida
 js/temas.js             temas e fundos animados (canvas)
 js/lateral.js           coluna lateral: recolher e abrir
 img/flor.ico            ícone do atalho

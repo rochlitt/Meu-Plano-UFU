@@ -18,6 +18,7 @@ Painel de estudos para o **Vestibular** e a **Transferência Facultativa** da UF
 - **Temas e fundos.** Automático, Claro, Escuro e Flor, e nove fundos desenhados pelo próprio código, sem imagens, em dois estilos: Pixel ou ASCII (caracteres). O fundo vem parado, para não distrair do estudo; quem gosta liga o movimento no interruptor "Fundo em movimento", em **Ajustes > Aparência**.
 - **Coluna lateral recolhível.** Deixa só os ícones, com animação suave, e o app lembra a escolha.
 - **Backup** em um arquivo `.json` e um resumo do plano para colar em qualquer chat de IA, se quiser uma segunda opinião.
+- **Backup automático.** Você escolhe uma pasta (de preferência uma pasta do Google Drive no computador) e o app grava sozinho a cópia mais recente a cada mudança e uma cópia de cada dia (ficam as 14 mais recentes). Antes de apagar tudo ou restaurar um backup, ele guarda uma cópia à parte. Funciona no Edge e no Chrome.
 
 | Escuro com o fundo Águas-vivas | Flor com a coluna recolhida |
 | --- | --- |
@@ -37,7 +38,7 @@ O app é HTML, CSS e JavaScript puros: não precisa instalar nada nem compilar.
 
 **Em outro sistema:** abra o `index.html` no Chrome ou no Edge.
 
-Os dados ficam no navegador em que você abriu o app. Use sempre o mesmo navegador e faça backup em **Ajustes > Salvar backup**. O [LEIA-ME.txt](LEIA-ME.txt) traz o passo a passo completo, os cuidados com os dados e como atualizar sem perder nada.
+Os dados ficam no navegador em que você abriu o app. Use sempre o mesmo navegador e faça backup em **Ajustes > Salvar backup**, ou ligue o **backup automático** no mesmo lugar. O [LEIA-ME.txt](LEIA-ME.txt) traz o passo a passo completo, os cuidados com os dados e como atualizar sem perder nada.
 
 ## Edições
 
@@ -70,6 +71,7 @@ js/telas.js           painel, cronograma de hoje e semana
 js/telas2.js          conteúdos, desempenho, faculdade, obras, estratégia e ajustes
 js/perfil.js          primeiro acesso, prova e curso, afinidade da transferência
 js/provas.js          provas anteriores e caderno de erros
+js/backup.js          backup automático numa pasta escolhida
 js/temas.js           temas e fundos animados (canvas)
 js/lateral.js         coluna lateral recolhível
 testes/               testes do planejador e das telas
@@ -89,7 +91,7 @@ Simula semanas de uso nas duas edições e confere que os planos são gerados se
 node testes/telas.test.js
 ```
 
-Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII) e faz uma prova anterior inteira: tempo, aviso do fim, correção, erros no caderno e a revisão deles. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
+Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII) e faz uma prova anterior inteira: tempo, aviso do fim, correção, erros no caderno e a revisão deles. Por fim, liga o backup automático numa pasta e confere as cópias, a permissão pedida de novo e as falhas. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
 
 ## Avisos
 

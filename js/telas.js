@@ -123,11 +123,18 @@
       '<div class="cartao"><h2>Recado do planejador</h2>' + recadoPlanejador(plano) + '<h3 style="margin:16px 0 6px">Últimas sessões</h3>' + ultimasSessoes(3) + '</div></div>';
     return h;
   };
+  // dias sem cópia dos dados (só a partir de 7, e só quando já há o que perder)
+  App.diasSemBackup = function () {
+    var s = st();
+    if (s.segmentos.length + s.questoes.length <= 3) return null;
+    if (!s.ultimoBackup) return Infinity;
+    var d = P.diff(s.ultimoBackup, P.hoje());
+    return d >= 7 ? d : null;
+  };
   function avisosPainel() {
     var s = st(), h = '';
     if (App.semArmazenamento) h += '<div class="aviso">O navegador bloqueou o armazenamento local. Seus dados não serão salvos. Abra o app pelo atalho "Meu Plano UFU".</div>';
-    var temDados = s.segmentos.length + s.questoes.length > 3;
-    if (temDados && (!s.ultimoBackup || P.diff(s.ultimoBackup, P.hoje()) >= 7)) h += '<div class="aviso rosa"><span>Faz ' + (s.ultimoBackup ? P.diff(s.ultimoBackup, P.hoje()) + ' dias' : 'tempo') + ' que você não salva uma cópia dos seus dados. Leva 5 segundos.</span><button class="bt p" data-acao="backup">Salvar backup</button></div>';
+    if (App.backupAuto) h += '<div id="avisoBackupAuto">' + App.backupAuto.htmlAviso(App.diasSemBackup()) + '</div>';
     if (App.avisoCaderno) h += App.avisoCaderno();
     var diagReg = s.simulados.some(function (x) { return x.tipo === 'diagnostico' && x.completo; });
     var diag = P.diagnosticoPendente(s, P.hoje());

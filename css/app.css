@@ -579,3 +579,7 @@ fieldset.motivos .check { margin: 0 12px 0 0; }
   .prova-andamento { grid-template-columns: 1fr; }
   .relogio-prova { justify-items: start; }
 }
+
+/* ---------------- backup automático ---------------- */
+#avisoBackupAuto { display: contents; }
+#cxBackupAuto .pill-n { margin-right: 6px; }

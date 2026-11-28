@@ -585,7 +585,9 @@
       '<label class="check"><input type="checkbox" id="aAuto"' + (c.autoProxima ? ' checked' : '') + '> Começar o próximo estudo sozinho quando a pausa acabar</label><p class="pequeno muted">A pausa sempre começa automaticamente ao fim do estudo.</p>' +
       '<label class="check"><input type="checkbox" id="aSom"' + (c.som ? ' checked' : '') + '> Alerta sonoro</label><div class="campo"><label for="aVol">Volume</label><input type="range" id="aVol" min="0.1" max="1" step="0.1" value="' + c.volume + '" style="width:100%;accent-color:#C7366C"></div><button class="bt p" data-acao="testar-som">Testar som</button></div>' +
       '<div class="cartao"><h2>Pesos das disciplinas</h2><p class="pequeno muted">' + App.textoPesos() + '</p><div class="linha-campos">' + P.OBJETIVAS.concat(['red']).map(function (k) { return '<div class="campo"><label for="ap-' + k + '">' + App.disc(k).nome + '</label><input type="number" min="0" max="5" step="0.5" id="ap-' + k + '" data-peso="' + k + '" value="' + c.pesos[k] + '"></div>'; }).join('') + '</div></div></div>';
-    h += '<div class="grade g2 secao"><div class="cartao"><h2>Seus dados</h2><p>Tudo fica salvo neste computador, no navegador que abre o app. Faça um backup de vez em quando: ele é um arquivo que você pode guardar no Drive ou num pendrive.</p><div class="cabeca-acoes"><button class="bt pri" data-acao="backup">Salvar backup</button><button class="bt" data-acao="importar">Restaurar backup</button><button class="bt" data-acao="resumo-ia">Resumo para IA</button></div><p class="pequeno muted" style="margin-top:8px">Último backup: ' + (s.ultimoBackup ? App.dataLonga(s.ultimoBackup) : 'nunca') + '. Versão do app: ' + App.VERSAO + '. Atenção: limpar os "dados de navegação" do navegador apaga os dados do app.</p></div>' +
+    h += '<div class="grade g2 secao"><div class="cartao"><h2>Seus dados</h2><p>Tudo fica salvo neste computador, no navegador que abre o app. Faça um backup de vez em quando: ele é um arquivo que você pode guardar no Drive ou num pendrive.</p><div class="cabeca-acoes"><button class="bt pri" data-acao="backup">Salvar backup</button><button class="bt" data-acao="importar">Restaurar backup</button><button class="bt" data-acao="resumo-ia">Resumo para IA</button></div>' +
+      (App.backupAuto ? '<h3 style="margin:16px 0 4px">Backup automático</h3><div id="cxBackupAuto">' + App.backupAuto.htmlAjustes() + '</div>' : '') +
+      '<p class="pequeno muted" style="margin-top:8px">Último backup: ' + (s.ultimoBackup ? App.dataLonga(s.ultimoBackup) : 'nunca') + '. Versão do app: ' + App.VERSAO + '. Atenção: limpar os "dados de navegação" do navegador apaga os dados do app.</p></div>' +
       '<div class="cartao"><h2>Recomeçar</h2><p class="pequeno">Apaga todo o histórico, níveis e registros deste computador. Não dá para desfazer sem um backup.</p><button class="bt perigo" data-acao="apagar-tudo">Apagar todos os dados</button></div></div>';
     return h;
   };
@@ -639,7 +641,8 @@
         try {
           var d = JSON.parse(r.result);
           if (!d || !d.config || !d.topicos || !d.planos) throw new Error('formato');
-          App.confirmar('Restaurar backup', 'Os dados atuais serão substituídos pelos do arquivo "' + esc(f.name) + '".', 'Restaurar', function () {
+          App.confirmar('Restaurar backup', 'Os dados atuais serão substituídos pelos do arquivo "' + esc(f.name) + '".' + (App.backupAuto && App.backupAuto.estado === 'ativo' ? ' Antes, o app guarda uma cópia deles na pasta do backup automático.' : ''), 'Restaurar', function () {
+            if (App.backupAuto) App.backupAuto.copiaAntes('restaurar');
             App.st = P.completarEstado(d);
             if (App.st.timer) { App.st.timer.estado = 'parado'; App.st.timer.fase = 'estudo'; App.st.timer.segIni = null; App.st.timer.item = ''; }
             App.fecharAlerta(); App.salvar(true); S.proj = null; App.aplicarTema(); App.montarMarca(); App.render(); App.toast('Backup restaurado.');
@@ -651,7 +654,8 @@
     inp.click();
   };
   A['apagar-tudo'] = function () {
-    App.confirmar('Apagar todos os dados', 'Tem certeza? Níveis, sessões, questões, simulados, provas, caderno de erros, redações e pendências serão apagados deste computador.', 'Apagar tudo', function () {
+    App.confirmar('Apagar todos os dados', 'Tem certeza? Níveis, sessões, questões, simulados, provas, caderno de erros, redações e pendências serão apagados deste computador.' + (App.backupAuto && App.backupAuto.estado === 'ativo' ? ' Antes, o app guarda uma cópia na pasta do backup automático.' : ''), 'Apagar tudo', function () {
+      if (App.backupAuto) App.backupAuto.copiaAntes('apagar');
       try { localStorage.removeItem(App.CHAVE); } catch (e) { /* nada */ }
       App.st = P.novoEstado(); App.salvar(true); App.aplicarTema();
       if (location.hash !== '#/inicio') location.hash = '#/inicio'; else App.render();
@@ -743,6 +747,7 @@
     verificarDia();
     App.render();
     if (!App.st.configurado) App.boasVindas();
+    if (App.backupAuto) App.backupAuto.iniciar();
     if (App.erroCarga) App.toast('Não consegui ler os dados salvos. Se tiver um backup, restaure em Ajustes.');
     setInterval(verificarDia, 30000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { App.timer.recuperar(); verificarDia(); } });

@@ -18,10 +18,10 @@
     return App.st;
   };
   var tSalvar = null;
-  App.salvar = function (imediato) {
+  App.salvar = function (imediato, semBackup) {
     clearTimeout(tSalvar);
     var f = function () {
-      try { localStorage.setItem(CHAVE, JSON.stringify(App.st)); }
+      try { localStorage.setItem(CHAVE, JSON.stringify(App.st)); if (!semBackup && App.backupAuto) App.backupAuto.agendar(); }
       catch (e) {
         // sem espaço: remove detalhes de planos antigos e tenta de novo
         var lim = P.addDays(P.hoje(), -30);

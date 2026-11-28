@@ -6,7 +6,8 @@
    Também mede a coluna lateral quadro a quadro ao recolher e abrir e
    confere o fundo: parado por padrão, o interruptor de movimento e o
    estilo ASCII. E faz uma prova anterior inteira: tempo, aviso do fim,
-   correção, erros no caderno e a revisão deles. */
+   correção, erros no caderno e a revisão deles. E liga o backup automático
+   numa pasta e confere as cópias, a permissão pedida de novo e as falhas. */
 'use strict';
 var path = require('path'), fs = require('fs');
 var chromium = require('playwright').chromium;
@@ -263,6 +264,104 @@ async function provasECaderno(browser) {
   return erros;
 }
 
+// backup automático: a pasta escolhida é simulada com o armazenamento privado
+// do navegador (OPFS), que só existe em http; por isso este teste usa um servidor local
+function servidorLocal() {
+  var http = require('http');
+  var tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon', '.png': 'image/png' };
+  var srv = http.createServer(function (req, res) {
+    var arq = path.join(raiz, decodeURIComponent(req.url.split('?')[0]));
+    if (arq.indexOf(raiz) !== 0 || !fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'Content-Type': tipos[path.extname(arq)] || 'application/octet-stream' });
+    fs.createReadStream(arq).pipe(res);
+  });
+  return new Promise(function (ok) { srv.listen(0, '127.0.0.1', function () { ok(srv); }); });
+}
+async function backupAutomatico(browser) {
+  var srv = await servidorLocal(), erros = [];
+  var base = 'http://127.0.0.1:' + srv.address().port + '/index.html';
+  var ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  var p = await ctx.newPage();
+  p.on('pageerror', function (e) { erros.push(e.message); });
+  await p.addInitScript(function (txt) {
+    if (!sessionStorage.getItem('semeado')) { localStorage.setItem('meuPlanoUFU.v1', txt); sessionStorage.setItem('semeado', '1'); }
+    window.showDirectoryPicker = async function () { var r = await navigator.storage.getDirectory(); return r.getDirectoryHandle('pasta-backup', { create: true }); };
+    if (sessionStorage.getItem('pedir')) {
+      // como o Edge ao abrir de novo: a pasta lembrada, mas a permissão precisa ser dada outra vez
+      var dada = false;
+      FileSystemHandle.prototype.queryPermission = async function () { return dada ? 'granted' : 'prompt'; };
+      FileSystemHandle.prototype.requestPermission = async function () { dada = true; return 'granted'; };
+    }
+  }, JSON.stringify(estadoLegado()));
+  var arquivos = function () {
+    return p.evaluate(async function () {
+      var d = await (await navigator.storage.getDirectory()).getDirectoryHandle('pasta-backup', { create: true }), r = {};
+      for await (var [n, h] of d.entries()) { if (/\.crswap$/.test(n)) continue; try { r[n] = await (await h.getFile()).text(); } catch (e) { /* em gravação: lê na próxima volta */ } }
+      return r;
+    });
+  };
+  var esperar = async function (fn, ms) { for (var i = 0; i < (ms || 3000) / 100; i++) { if (await fn()) return true; await p.waitForTimeout(100); } return false; };
+  await p.goto(base); await p.waitForTimeout(300);
+  var hoje = await p.evaluate(function () { return App.P.hoje(); });
+  // cópias diárias antigas que já estavam na pasta: 16 + um arquivo que não é do app
+  await p.evaluate(async function () {
+    var d = await (await navigator.storage.getDirectory()).getDirectoryHandle('pasta-backup', { create: true });
+    for (var i = 1; i <= 16; i++) { var n = 'meu-plano-ufu-2026-10-' + (i < 10 ? '0' : '') + i + '.json'; var w = await (await d.getFileHandle(n, { create: true })).createWritable(); await w.write('{}'); await w.close(); }
+    var w2 = await (await d.getFileHandle('outro.json', { create: true })).createWritable(); await w2.write('x'); await w2.close();
+  });
+  await p.evaluate(function () { location.hash = '#/ajustes'; }); await p.waitForTimeout(200);
+  if (!/Escolher pasta/.test(await p.textContent('#cxBackupAuto'))) erros.push('Ajustes sem "Escolher pasta"');
+  await p.fill('#aNome', 'Digitando');
+  await p.click('#cxBackupAuto [data-acao="backup-pasta"]');
+  if (!await esperar(async function () { return /Ligado/.test(await p.textContent('#cxBackupAuto')); })) erros.push('não ligou: ' + await p.textContent('#cxBackupAuto'));
+  if (await p.inputValue('#aNome') !== 'Digitando') erros.push('a atualização do backup apagou o que estava sendo digitado em Ajustes');
+  var a = await arquivos();
+  if (!a['meu-plano-ufu-backup.json'] || JSON.parse(a['meu-plano-ufu-backup.json']).config.nome !== 'Teste') erros.push('cópia mais recente errada');
+  if (!a['meu-plano-ufu-' + hoje + '.json']) erros.push('sem a cópia do dia');
+  var diarios = Object.keys(a).filter(function (n) { return /^meu-plano-ufu-\d{4}-\d{2}-\d{2}\.json$/.test(n); }).sort();
+  if (diarios.length !== 14 || diarios[0] !== 'meu-plano-ufu-2026-10-04.json') erros.push('cópias diárias: ' + diarios.length + ', a mais velha ' + diarios[0]);
+  if (!a['outro.json']) erros.push('apagou um arquivo que não é do app');
+  if (JSON.parse(a['meu-plano-ufu-backup.json']).ultimoBackup !== hoje) erros.push('ultimoBackup não foi para hoje');
+  // uma mudança grava sozinha depois da espera
+  await p.evaluate(function () { App.backupAuto.espera = 200; App.st.config.nome = 'Mudou'; App.salvar(); });
+  if (!await esperar(async function () { var x = await arquivos(); return /"nome":"Mudou"/.test(x['meu-plano-ufu-backup.json']); })) erros.push('a mudança não foi gravada');
+  await p.evaluate(function () { location.hash = '#/inicio'; }); await p.waitForTimeout(200);
+  if (await p.$('#avisoBackupAuto .aviso')) erros.push('aviso de backup com o backup ligado');
+  // ao abrir de novo, o navegador pede a permissão: o Início mostra o botão
+  await p.evaluate(function () { sessionStorage.setItem('pedir', '1'); });
+  await p.reload(); await p.waitForTimeout(400);
+  if (!/pausado/.test(await p.textContent('#avisoBackupAuto'))) erros.push('sem o aviso de backup pausado');
+  await p.evaluate(function () { App.backupAuto.espera = 200; App.st.config.nome = 'Depois'; App.salvar(true); });
+  await p.click('#avisoBackupAuto [data-acao="backup-continuar"]');
+  if (!await esperar(async function () { var x = await arquivos(); return /"nome":"Depois"/.test(x['meu-plano-ufu-backup.json']); })) erros.push('não continuou depois da permissão');
+  if (await p.$('#avisoBackupAuto .aviso')) erros.push('o aviso continuou depois da permissão');
+  // apagar tudo: guarda a cópia antes e não troca a cópia boa pelo estado vazio
+  await p.evaluate(function () { location.hash = '#/ajustes'; }); await p.waitForTimeout(200);
+  await p.click('[data-acao="apagar-tudo"]'); await p.waitForTimeout(100);
+  await p.click('.fundo-modal .rodape .bt.perigo, .fundo-modal .rodape .bt.pri');
+  await p.waitForTimeout(800);
+  a = await arquivos();
+  if (!/"nome":"Depois"/.test(a['meu-plano-ufu-antes-de-apagar-' + hoje + '.json'] || '')) erros.push('sem a cópia de antes de apagar');
+  if (!/"nome":"Depois"/.test(a['meu-plano-ufu-backup.json'])) erros.push('o estado vazio substituiu a cópia boa');
+  // pasta que sumiu: o backup para e diz o motivo
+  await p.evaluate(function () {
+    document.querySelectorAll('.fundo-modal').forEach(function (m) { m.remove(); });
+    FileSystemDirectoryHandle.prototype.getFileHandle = function () { return Promise.reject(new DOMException('sumiu', 'NotFoundError')); };
+    App.st.configurado = true; location.hash = '#/ajustes';
+  });
+  await p.waitForTimeout(200);
+  await p.click('#cxBackupAuto [data-acao="backup-agora"]');
+  if (!await esperar(async function () { return /não foi encontrada/.test(await p.textContent('#cxBackupAuto')); })) erros.push('sem o aviso de pasta não encontrada: ' + await p.textContent('#cxBackupAuto'));
+  // desligar: depois de abrir de novo, volta a oferecer a escolha da pasta
+  await p.click('#cxBackupAuto [data-acao="backup-desligar"]'); await p.waitForTimeout(100);
+  await p.click('.fundo-modal .rodape .bt.perigo, .fundo-modal .rodape .bt.pri'); await p.waitForTimeout(300);
+  await p.reload(); await p.waitForTimeout(400);
+  await p.evaluate(function () { document.querySelectorAll('.fundo-modal').forEach(function (m) { m.remove(); }); location.hash = '#/ajustes'; }); await p.waitForTimeout(200);
+  if (!/Escolher pasta/.test(await p.textContent('#cxBackupAuto'))) erros.push('desligar não esqueceu a pasta');
+  await ctx.close(); srv.close();
+  return erros;
+}
+
 (async function () {
   if (capturas) fs.mkdirSync(capturas, { recursive: true });
   var browser = await chromium.launch();
@@ -299,6 +398,9 @@ async function provasECaderno(browser) {
   var e5 = await provasECaderno(browser);
   console.log('provas anteriores e caderno de erros: ' + (e5.length ? 'ERROS\n  ' + e5.join('\n  ') : 'ok'));
   falhas += e5.length;
+  var e6 = await backupAutomatico(browser);
+  console.log('backup automático: ' + (e6.length ? 'ERROS\n  ' + e6.join('\n  ') : 'ok'));
+  falhas += e6.length;
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
   console.log('TODAS AS TELAS OK');
