@@ -96,7 +96,7 @@
       '<div class="contagem"><div class="num">' + Math.max(0, dl) + '</div><div class="rot">' + (dl === 1 ? 'dia' : 'dias') + ' para a prova, ' + App.dataCurta(c.dataProva) + '</div></div></header>';
     h += avisosPainel();
     // timer + agora
-    h += '<div class="grade g-inicio">' + App.htmlTimer() + '<div class="cartao">' + blocoAgora(plano) + '</div></div>';
+    h += '<div class="grade g-inicio">' + App.htmlTimer() + '<div class="cartao cartao-agora">' + blocoAgora(plano) + '</div></div>';
     // métricas
     var ws = P.inicioSemana(d), metaSem = 0;
     for (var i = 0; i < 7; i++) { var dx = P.addDays(ws, i); if (dx >= s.inicio && P.diaDeEstudo(s, dx)) metaSem += c.metaDiariaMin; }
@@ -160,13 +160,25 @@
       var pend = plano.itens.filter(function (it) { return it.status === 'pendente' && !it.opcional; }).length;
       return h + '<div class="vazio">' + I.estrela + '<p>' + (pend ? 'Ainda há ' + pend + ' atividade(s) sem marcar. Conclua ou marque "não consegui" para o plano de amanhã se ajustar.' : 'Tudo certo por hoje. Bom descanso!') + '</p><a class="bt" href="#/hoje">Abrir o cronograma</a></div>';
     }
-    h += '<ul class="lista-agora">';
-    prox.forEach(function (it) {
-      var ag = it.ini <= agora && it.fim > agora;
-      h += '<li><span class="h">' + it.iniH + '–' + it.fimH + (ag ? '<br><span class="agora-tag">agora</span>' : '') + '</span><span><span class="tt">' + esc(it.titulo) + '</span><br>' + App.chipDisc(it.disc) + (rotuloTipo(it.tipo) !== App.disc(it.disc).nome ? ' <span class="tag">' + esc(rotuloTipo(it.tipo)) + '</span>' : '') + '</span>' +
-        '<span>' + (podeCronometrar(it) ? '<button class="bt p" data-acao="iniciar-item" data-d="' + d + '" data-id="' + it.id + '">' + I.play + ' Iniciar</button>' : '') + '</span></li>';
-    });
-    return h + '</ul>';
+    // a atividade de agora (ou a próxima) em destaque; as seguintes, numa lista curta
+    var focoId = App.contextoDoDia(plano, 'hoje').foco, foco = prox.filter(function (it) { return it.id === focoId; })[0] || prox[0];
+    var tipoTag = function (it) { return rotuloTipo(it.tipo) !== App.disc(it.disc).nome ? ' <span class="tag">' + esc(rotuloTipo(it.tipo)) + '</span>' : ''; };
+    var ag = foco.ini <= agora;
+    h += '<div class="agora-destaque"><div class="rotulo-foco">' + (ag ? 'Agora · até ' + foco.fimH : 'Próxima, às ' + foco.iniH) + '</div>' +
+      '<div class="tt">' + esc(foco.titulo) + '</div><div class="meta">' + App.chipDisc(foco.disc) + tipoTag(foco) + (foco.min ? ' <span class="pequeno muted">' + App.fmtMin(foco.min) + '</span>' : '') + '</div>' +
+      '<div class="acoes">' + (podeCronometrar(foco) ? '<button class="bt pri" data-acao="iniciar-item" data-d="' + d + '" data-id="' + foco.id + '">' + I.play + ' Iniciar</button>' : '') +
+      '<button class="bt' + (podeCronometrar(foco) ? '' : ' pri') + '" data-acao="concluir" data-d="' + d + '" data-id="' + foco.id + '">' + I.check + ' Concluir</button></div></div>';
+    var depois = prox.filter(function (it) { return it !== foco; }).slice(0, 3);
+    if (depois.length) {
+      h += '<h3 class="depois-titulo">Depois</h3><ul class="lista-agora">';
+      depois.forEach(function (it) {
+        h += '<li><span class="h">' + it.iniH + '–' + it.fimH + '</span><span><span class="tt">' + esc(it.titulo) + '</span><br>' + App.chipDisc(it.disc) + tipoTag(it) + '</span></li>';
+      });
+      h += '</ul>';
+    }
+    var passaram = plano.itens.filter(function (it) { return it.status === 'pendente' && !it.opcional && it.fim <= agora; }).length;
+    if (passaram) h += '<p class="pequeno passaram"><a href="#/hoje">' + passaram + (passaram === 1 ? ' atividade passou do horário' : ' atividades passaram do horário') + ' sem marcar</a>: conclua ou marque "Não consegui".</p>';
+    return h;
   }
   function podeCronometrar(it) { return it.tipo !== 'fechamento' && it.tipo !== 'descanso' && it.tipo !== 'simulado'; }
   function aproveitamentoGeral(dias) {
@@ -263,8 +275,13 @@
     if (!plano) return h + '<div class="cartao vazio">' + I.estrela + '<p>Não há registro do cronograma deste dia.</p></div>';
     if (plano.notas && plano.notas.length) h += '<div class="recado"><b>Por que o dia está assim</b><ul>' + plano.notas.slice(0, 6).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>';
     var its = itensEstudo(plano), feitos = its.filter(function (it) { return it.status === 'feito'; }).length;
-    if (its.length) h += '<div class="progresso-dia"><span class="pequeno"><b>' + feitos + ' de ' + its.length + '</b> concluídas</span><div class="barra"><span style="width:' + App.pct(feitos, its.length) + '%"></span></div></div>';
+    var focoHoje = modo === 'hoje' ? App.contextoDoDia(plano, 'hoje').foco : null;
+    var antesDoFoco = focoHoje ? plano.itens.map(function (it) { return it.id; }).indexOf(focoHoje) : -1;
+    if (its.length) h += '<div class="progresso-dia"><span class="pequeno"><b>' + feitos + ' de ' + its.length + '</b> concluídas</span><div class="barra"><span style="width:' + App.pct(feitos, its.length) + '%"></span></div>' +
+      (antesDoFoco > 1 ? '<button class="bt p sutil" data-acao="ir-foco" data-id="' + focoHoje + '">Ir para a atividade de agora ↓</button>' : '') + '</div>';
+    ctxDia = { foco: null, prioModa: null };
     if (plano.tipoDia === 'livre' && !plano.itens.length) return h + '<div class="cartao vazio">' + I.estrela + '<p><b>Dia livre.</b> Sem estudo programado.</p></div>';
+    ctxDia = contextoDoDia(plano, modo);
     var manha = plano.itens.filter(function (it) { return it.per === 'manha'; }), tarde = plano.itens.filter(function (it) { return it.per !== 'manha'; });
     var emFerias = P.emFerias(s, d);
     if (manha.length) h += '<section class="periodo"><h2>Manhã <small>' + (manha.some(function (it) { return it.disc !== 'fac'; }) ? (emFerias ? 'férias da faculdade: blocos extras para a UFU' : 'prova da UFU') : 'faculdade') + '</small></h2><ul class="itens">' + manha.map(function (it) { return htmlItem(it, d, modo); }).join('') + '</ul></section>';
@@ -273,12 +290,28 @@
     if (P.faculdadeAtiva(s, d)) h += '<section class="periodo"><h2>Noite <small>faculdade</small></h2><p class="muted">Aula à noite. Depois das 22h20 não há nada programado: descanso.</p></section>';
     return h;
   };
+  /* A atividade em foco é a de agora (ou a próxima): só ela tem os botões
+     fortes. A prioridade só aparece quando é diferente da maioria do dia
+     (se quase tudo é "alta", a etiqueta não diz nada). */
+  var ctxDia = { foco: null, prioModa: null };
+  function contextoDoDia(plano, modo) {
+    var agora = App.agoraMin(), conta = {}, moda = null;
+    plano.itens.forEach(function (it) { if (it.prio) conta[it.prio] = (conta[it.prio] || 0) + 1; });
+    Object.keys(conta).forEach(function (k) { if (moda == null || conta[k] > conta[moda]) moda = k; });
+    var foco = modo === 'hoje' ? plano.itens.filter(function (it) { return it.status === 'pendente' && !it.opcional && it.fim > agora; })[0] : null;
+    return { foco: foco ? foco.id : null, prioModa: moda };
+  }
+  App.contextoDoDia = contextoDoDia;
   function htmlItem(it, d, modo) {
-    var agora = App.agoraMin(), ehAgora = modo === 'hoje' && it.status === 'pendente' && it.ini <= agora && it.fim > agora;
+    var agora = App.agoraMin(), pend = it.status === 'pendente';
+    var ehFoco = pend && ctxDia.foco === it.id, ehAgora = ehFoco && it.ini <= agora;
+    var passou = modo === 'hoje' && pend && it.fim <= agora;
     var cor = App.disc(it.disc).cor;
-    var h = '<li class="item ' + it.status + (ehAgora ? ' agora' : '') + '" id="it-' + it.id + '"><div class="h">' + it.iniH + '<small>até ' + it.fimH + '</small></div><div class="faixa" style="background:' + cor + '"></div><div>';
+    var h = '<li class="item ' + it.status + (ehFoco ? ' foco' : '') + (passou ? ' passou' : '') + '" id="it-' + it.id + '"><div class="h">' + it.iniH + '<small>até ' + it.fimH + '</small></div><div class="faixa" style="background:' + cor + '"></div><div>';
+    if (ehFoco) h += '<div class="rotulo-foco">' + (ehAgora ? 'Agora' : 'Próxima, às ' + it.iniH) + '</div>';
     h += '<div class="tt">' + esc(it.titulo) + '</div><div class="meta">' + App.chipDisc(it.disc) + (rotuloTipo(it.tipo) !== App.disc(it.disc).nome ? '<span class="tag' + (it.disc === 'fac' ? ' cinza' : '') + '">' + esc(rotuloTipo(it.tipo)) + '</span>' : '') +
-      (it.min ? '<span>' + App.fmtMin(it.min) + '</span>' : '') + (it.prio ? '<span class="prio ' + it.prio + '">prioridade ' + U.PRIORIDADES[it.prio].toLowerCase() + '</span>' : '') + (it.opcional ? '<span class="tag cinza">opcional</span>' : '') +
+      (it.min ? '<span>' + App.fmtMin(it.min) + '</span>' : '') + (it.prio && it.prio !== ctxDia.prioModa ? '<span class="prio ' + it.prio + '">prioridade ' + U.PRIORIDADES[it.prio].toLowerCase() + '</span>' : '') + (it.opcional ? '<span class="tag cinza">opcional</span>' : '') +
+      (passou ? '<span class="tag passou-tag">passou do horário</span>' : '') +
       (it.status !== 'pendente' ? '<span class="estado ' + (it.status === 'feito' ? 'ok' : 'no') + '">' + App.estadoTexto(it.status) + '</span>' : '') + '</div>';
     if (it.sub && it.tipo !== 'revisao') h += '<div class="pequeno muted" style="margin-top:2px">' + esc(it.sub) + '</div>';
     if (it.tipo === 'revisao' && it.grupos) h += '<div class="pequeno muted" style="margin-top:2px">' + it.grupos.map(function (g) { return esc(App.disc(g.disc).nome + ': ' + g.conteudo + ' (' + g.ids.length + ')'); }).join(' · ') + '</div>';
@@ -292,8 +325,10 @@
     h += '</div><div class="acoes">';
     if (modo !== 'futuro') {
       if (it.status === 'pendente') {
-        if (podeCronometrar(it) && modo === 'hoje') h += '<button class="bt p" data-acao="iniciar-item" data-d="' + d + '" data-id="' + it.id + '">' + I.play + ' Iniciar</button>';
-        h += '<button class="bt p pri" data-acao="concluir" data-d="' + d + '" data-id="' + it.id + '">' + I.check + ' Concluir</button>';
+        // em foco: Iniciar forte (ou Concluir, quando não há cronômetro); fora dele, botões discretos
+        var cron = podeCronometrar(it) && modo === 'hoje' && !passou;
+        if (cron) h += '<button class="bt p' + (ehFoco ? ' pri' : ' sutil') + '" data-acao="iniciar-item" data-d="' + d + '" data-id="' + it.id + '">' + I.play + ' Iniciar</button>';
+        h += '<button class="bt p' + (ehFoco && !cron ? ' pri' : '') + '" data-acao="concluir" data-d="' + d + '" data-id="' + it.id + '">' + I.check + ' Concluir</button>';
         if (!it.opcional) h += '<button class="bt p sutil" data-acao="pular" data-d="' + d + '" data-id="' + it.id + '">Não consegui</button>';
       } else if (it.status === 'feito') {
         h += '<button class="bt p sutil" data-acao="desfazer" data-d="' + d + '" data-id="' + it.id + '">Desfazer</button>';
@@ -303,6 +338,10 @@
     }
     return h + '</div></li>';
   }
+  A['ir-foco'] = function (el) {
+    var alvo = document.getElementById('it-' + el.getAttribute('data-id'));
+    if (alvo) { alvo.scrollIntoView({ behavior: 'smooth', block: 'center' }); var b = alvo.querySelector('.acoes .bt'); if (b) b.focus({ preventScroll: true }); }
+  };
   A['dia-ant'] = function () { S.hojeData = P.addDays(S.hojeData || P.hoje(), -1); App.render(); };
   A['dia-prox'] = function () { S.hojeData = P.addDays(S.hojeData || P.hoje(), 1); App.render(); };
   A['dia-hoje'] = function () { S.hojeData = null; App.render(); };
@@ -479,8 +518,10 @@
       var its = p ? p.itens.filter(function (it) { return it.per === 'tarde' || it.disc !== 'fac'; }) : [];
       if (!its.length) h += '<p class="pequeno muted">' + (p && p.tipoDia === 'livre' ? 'Livre' : '—') + '</p>';
       its.forEach(function (it) {
-        h += '<div class="bl' + (it.status === 'feito' ? ' feito' : '') + '" style="border-left-color:' + App.disc(it.disc).cor + '" data-dica="' + esc(it.iniH + ' ' + rotuloTipo(it.tipo) + ': ' + it.titulo) + '"><b>' + it.iniH + ' ' + esc(App.disc(it.disc).curto) + ' · ' + esc(rotuloTipo(it.tipo)) + '</b>' + esc(it.titulo.length > 60 ? it.titulo.slice(0, 58) + '…' : it.titulo) + '</div>';
+        // cada bloco abre o dia já na atividade, com o título inteiro
+        h += '<a href="#/hoje" class="bl' + (it.status === 'feito' ? ' feito' : '') + '" data-acao="abrir-dia" data-d="' + d + '" data-id="' + it.id + '" style="border-left-color:' + App.disc(it.disc).cor + '" data-dica="' + esc(it.iniH + ' ' + rotuloTipo(it.tipo) + ': ' + it.titulo) + '"><b>' + it.iniH + ' ' + esc(App.disc(it.disc).curto) + ' · ' + esc(rotuloTipo(it.tipo)) + '</b>' + esc(it.titulo.length > 60 ? it.titulo.slice(0, 58) + '…' : it.titulo) + '</a>';
       });
+      if (its.length) h += '<a href="#/hoje" class="ver-dia pequeno" data-acao="abrir-dia" data-d="' + d + '">Ver o dia →</a>';
       h += '</div>';
     }
     h += '</div>';
@@ -499,7 +540,11 @@
     return h;
   }
   A['sem-atual'] = function () { S.semOff = 0; App.render(); };
-  A['abrir-dia'] = function (el) { S.hojeData = el.getAttribute('data-d') === P.hoje() ? null : el.getAttribute('data-d'); S.manterData = true; };
+  A['abrir-dia'] = function (el) {
+    S.hojeData = el.getAttribute('data-d') === P.hoje() ? null : el.getAttribute('data-d'); S.manterData = true;
+    var id = el.getAttribute('data-id');
+    if (id) setTimeout(function () { var a = document.getElementById('it-' + id); if (a) { a.scrollIntoView({ block: 'center' }); a.classList.add('piscar'); } }, 60);
+  };
   function metasSemana(planos) {
     var por = {}, outros = { redacao: 0, leitura: 0, revisao: 0, mini: 0, simulado: 0 };
     Object.keys(planos).forEach(function (d) {

@@ -55,7 +55,7 @@
   });
 
   /* ---------- nome ao lado do ícone, com a coluna recolhida ---------- */
-  var ALVOS = '.nav a, #recolherMenu, #miniTimer';
+  var ALVOS = '.nav a, .bt-registrar, #recolherMenu, #miniTimer';
   var dicaAtual = null;
   function textoDaDica(alvo) {
     if (alvo.id === 'miniTimer') {

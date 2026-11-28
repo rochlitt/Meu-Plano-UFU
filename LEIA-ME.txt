@@ -42,10 +42,25 @@ o arquivo index.html no Edge.
 
 COLUNA LATERAL
 --------------
+O menu fica em quatro grupos: Estudar (Início, Cronograma de hoje,
+Semana), Treinar (Conteúdos, Provas anteriores, Caderno de erros),
+Acompanhar (Desempenho, Estratégia) e Outros (Faculdade, Obras, Ajustes).
+No alto, o botão "+ Registrar" anota as questões que você acabou de
+resolver (matéria, questões e acertos) e tem atalhos para anotar um erro
+ou somar tempo de estudo.
+
 O botão "Recolher menu", no pé da coluna, deixa só os ícones e dá mais
 espaço para o conteúdo; o mesmo botão abre de novo. Recolhida, o nome de
 cada item aparece ao passar o mouse. O app lembra a escolha. Em janelas
 com menos de 1200 px de largura, ela já começa recolhida.
+
+No celular, a navegação fica numa barra no pé da tela: Início, Hoje,
+Registrar, Desempenho e Mais (que mostra todas as telas).
+
+No Cronograma de hoje, a atividade do horário vem em destaque, com o
+botão de iniciar; as que passaram do horário sem marcar aparecem com o
+aviso "passou do horário". Na Semana, clicar num bloco abre aquele dia
+já na atividade.
 
 
 CUIDADOS COM OS DADOS
@@ -200,6 +215,7 @@ js/provas.js            provas anteriores e caderno de erros
 js/backup.js            backup automático numa pasta escolhida
 js/temas.js             temas e fundos animados (canvas)
 js/lateral.js           coluna lateral: recolher e abrir
+js/navegacao.js         barra do celular e registro rápido
 img/flor.ico            ícone do atalho
 ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
 testes/                 testes do planejador (node) e das telas (Playwright)

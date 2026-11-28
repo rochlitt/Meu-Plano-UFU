@@ -31,10 +31,27 @@
   function resumoNiveis(tot, n) {
     return '<b>' + n + ' subtópicos</b>' + [1, 2, 3, 4].map(function (i) { return '<span class="pill-n n' + i + '">' + i + ' · ' + U.NIVEIS[i - 1].nome + ': ' + tot[i] + '</span>'; }).join('');
   }
+  function resumoMaterias(tops) {
+    var s = st();
+    setTimeout(function () { var c = App.$('#contConta'); if (c) c.textContent = 'Escolha uma matéria ou busque um conteúdo'; }, 0);
+    return '<div class="materias-resumo">' + P.OBJETIVAS.map(function (k) {
+      var lista = tops.porDisc[k] || [], cont = [0, 0, 0, 0, 0];
+      lista.forEach(function (t) { cont[P.nivel(s, t.id)]++; });
+      var barra = [1, 2, 3, 4].map(function (n) { return cont[n] ? '<span class="nv' + n + '" style="flex:' + cont[n] + '"></span>' : ''; }).join('');
+      var aprend = cont[3] + cont[4];
+      return '<button class="materia-cartao" data-acao="cont-disc" data-v="' + k + '" aria-label="Abrir ' + esc(App.disc(k).nome) + '">' +
+        '<span class="topo">' + App.chipDisc(k) + '<span class="pequeno muted">' + lista.length + ' subtópicos</span></span>' +
+        '<span class="trilho-niveis" aria-hidden="true">' + barra + '</span>' +
+        '<span class="pequeno">' + (cont[2] ? '<b>' + cont[2] + '</b> em aprendizado · ' : '') + '<b>' + aprend + '</b> aprendido' + (aprend === 1 ? '' : 's') + ' (' + App.pct(aprend, lista.length || 1) + '%)</span>' +
+        '<span class="abrir pequeno">Abrir a lista →</span></button>';
+    }).join('') + '</div>';
+  }
   function tabelaConteudos() {
     var s = st(), tops = P.todosTopicos(s), mp = tops.mapa;
     var lista = S.contDisc === 'todas' ? tops.lista.filter(function (t) { return P.OBJETIVAS.indexOf(t.disc) >= 0; }) : (tops.porDisc[S.contDisc] || []);
     var busca = S.contBusca.trim().toLowerCase();
+    // sem matéria escolhida e sem filtro: um resumo por matéria no lugar das centenas de linhas
+    if (S.contDisc === 'todas' && !busca && !S.contNivel && !S.contPrio) return resumoMaterias(tops);
     var filtrada = lista.filter(function (t) {
       if (S.contNivel && P.nivel(s, t.id) !== +S.contNivel) return false;
       if (S.contPrio && t.prio !== S.contPrio) return false;
@@ -670,7 +687,7 @@
   App.render = function () {
     var v = (location.hash || '').replace(/^#\/?/, '') || 'inicio';
     if (!V[v]) v = 'inicio';
-    App.$$('.nav a').forEach(function (a) { a.classList.toggle('ativo', a.getAttribute('data-v') === v); if (a.getAttribute('data-v') === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    App.$$('.nav a, .barra-baixo a[data-v]').forEach(function (a) { a.classList.toggle('ativo', a.getAttribute('data-v') === v); if (a.getAttribute('data-v') === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     var main = App.$('#principal');
     var y = App._ultimaTela === v ? window.scrollY : 0;
     var focoId = App._ultimaTela === v && document.activeElement && main.contains(document.activeElement) ? document.activeElement.id : '';
@@ -687,9 +704,15 @@
     App.$('#marca').innerHTML = App.icones.marca() + '<div><strong>Meu Plano UFU</strong><span>' + esc(U.EDICAO.curto + (curso ? ' · ' + curso : '')) + '</span></div>';
     App.$$('.nav a[data-v="obras"]').forEach(function (a) { a.classList.toggle('oculto', !U.OBRAS.length); });
   };
+  /* o menu em grupos curtos: o que se faz todo dia primeiro */
+  var GRUPOS = [['Estudar', ['inicio', 'hoje', 'semana']], ['Treinar', ['conteudos', 'provas', 'erros']], ['Acompanhar', ['desempenho', 'estrategia']], ['Outros', ['faculdade', 'obras', 'ajustes']]];
+  App.ROTAS = ROTAS; App.GRUPOS_NAV = GRUPOS;
+  App.nomeRota = function (v) { return (ROTAS.filter(function (r) { return r[0] === v; })[0] || ['', ''])[1]; };
+  App.linkRota = function (v) { var n = App.nomeRota(v); return '<a href="#/' + v + '" data-v="' + v + '" title="' + n + '" aria-label="' + n + '">' + I[v] + '<span>' + n + '</span></a>'; };
   function montarLateral() {
     var nav = App.$('#nav');
-    nav.innerHTML = ROTAS.map(function (r) { return '<a href="#/' + r[0] + '" data-v="' + r[0] + '" title="' + r[1] + '" aria-label="' + r[1] + '">' + I[r[0]] + '<span>' + r[1] + '</span></a>'; }).join('');
+    nav.innerHTML = '<button class="bt-registrar" type="button" data-acao="registrar" title="Registrar questões, um erro ou tempo de estudo" aria-label="Registrar">' + I.registrar + '<span>Registrar</span></button>' +
+      GRUPOS.map(function (g) { return '<div class="nav-grupo" role="group" aria-label="' + g[0] + '"><div class="nav-titulo" aria-hidden="true">' + g[0] + '</div>' + g[1].map(App.linkRota).join('') + '</div>'; }).join('');
     nav.addEventListener('click', function (e) {
       var a = e.target.closest('a[data-v]'); if (!a) return;
       if ('#/' + a.getAttribute('data-v') === location.hash) { S.hojeData = null; S.semOff = 0; App.render(); }
@@ -741,6 +764,7 @@
     App.carregar();
     App.aplicarTema();
     montarLateral();
+    if (App.montarBarraBaixo) App.montarBarraBaixo();
     App.montarMarca();
     eventos();
     App.timer.recuperar();

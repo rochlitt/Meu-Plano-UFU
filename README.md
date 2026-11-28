@@ -16,7 +16,9 @@ Painel de estudos para o **Vestibular** e a **Transferência Facultativa** da UF
 - **Obras literárias** da edição, com metas de leitura, análise e questões.
 - **Vestibular ou transferência.** No primeiro acesso, você escolhe a prova, o curso que quer na UFU e, se estiver cursando, o curso atual. No vestibular, a lista tem os 46 cursos do Quadro de Pesos 2027-2, com o campus. Na transferência, o app confere a afinidade nas tabelas do último edital (Quadro 1 e Anexo II do Edital DIRPS nº 40/2025): diz se você pode concorrer ao curso escolhido e, se não puder, quais cursos aceitam o seu.
 - **Temas e fundos.** Automático, Claro, Escuro e Flor, e nove fundos desenhados pelo próprio código, sem imagens, em dois estilos: Pixel ou ASCII (caracteres). O fundo vem parado, para não distrair do estudo; quem gosta liga o movimento no interruptor "Fundo em movimento", em **Ajustes > Aparência**.
-- **Coluna lateral recolhível.** Deixa só os ícones, com animação suave, e o app lembra a escolha.
+- **A atividade de agora em destaque.** No Início e no Cronograma de hoje, a atividade do horário aparece primeiro, com o botão de iniciar; as que passaram do horário sem marcar ficam sinalizadas.
+- **Registrar em um clique.** O botão **+ Registrar** (no alto do menu e no pé da tela do celular) anota questões resolvidas em três campos, com atalhos para anotar um erro ou somar tempo de estudo.
+- **Menu em grupos** (Estudar, Treinar, Acompanhar, Outros) e **coluna recolhível**, que deixa só os ícones, com animação suave; o app lembra a escolha. No celular, a navegação fica numa barra no pé da tela (Início, Hoje, Registrar, Desempenho e Mais).
 - **Backup** em um arquivo `.json` e um resumo do plano para colar em qualquer chat de IA, se quiser uma segunda opinião.
 - **Backup automático.** Você escolhe uma pasta (de preferência uma pasta do Google Drive no computador) e o app grava sozinho a cópia mais recente a cada mudança e uma cópia de cada dia (ficam as 14 mais recentes). Antes de apagar tudo ou restaurar um backup, ele guarda uma cópia à parte. Funciona no Edge e no Chrome.
 
@@ -74,6 +76,7 @@ js/provas.js          provas anteriores e caderno de erros
 js/backup.js          backup automático numa pasta escolhida
 js/temas.js           temas e fundos animados (canvas)
 js/lateral.js         coluna lateral recolhível
+js/navegacao.js       barra do celular e registro rápido
 testes/               testes do planejador e das telas
 PENDENCIAS.md         o que falta fazer (melhorias e o que conferir)
 LICENSE               licença do código (MIT)
@@ -91,7 +94,7 @@ Simula semanas de uso nas duas edições e confere que os planos são gerados se
 node testes/telas.test.js
 ```
 
-Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII) e faz uma prova anterior inteira: tempo, aviso do fim, correção, erros no caderno e a revisão deles. Por fim, liga o backup automático numa pasta e confere as cópias, a permissão pedida de novo e as falhas. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
+Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII) e faz uma prova anterior inteira: tempo, aviso do fim, correção, erros no caderno e a revisão deles. Liga o backup automático numa pasta e confere as cópias, a permissão pedida de novo e as falhas. Por fim, com o relógio numa terça às 14:20, confere a atividade de agora em destaque, o registro rápido, Conteúdos por matéria, o bloco da semana que abre o dia e a barra do celular, sem rolagem para o lado. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
 
 ## Avisos
 

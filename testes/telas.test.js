@@ -7,7 +7,10 @@
    confere o fundo: parado por padrão, o interruptor de movimento e o
    estilo ASCII. E faz uma prova anterior inteira: tempo, aviso do fim,
    correção, erros no caderno e a revisão deles. E liga o backup automático
-   numa pasta e confere as cópias, a permissão pedida de novo e as falhas. */
+   numa pasta e confere as cópias, a permissão pedida de novo e as falhas.
+   Por fim, com o relógio numa terça às 14:20: a atividade de agora em
+   destaque, o registro rápido, Conteúdos por matéria, o bloco da semana
+   que abre o dia e a barra do celular, sem rolagem para o lado. */
 'use strict';
 var path = require('path'), fs = require('fs');
 var chromium = require('playwright').chromium;
@@ -266,6 +269,99 @@ async function provasECaderno(browser) {
 
 // backup automático: a pasta escolhida é simulada com o armazenamento privado
 // do navegador (OPFS), que só existe em http; por isso este teste usa um servidor local
+// a interface de 28/11/2026: atividade de agora, registro rápido, conteúdos por matéria, semana que abre o dia e a barra do celular
+async function navegacaoERegistro(browser) {
+  var erros = [];
+  var AGORA = new Date('2026-12-01T14:20:00'); // terça, no meio da tarde de estudo
+  async function abrir(opc) {
+    var ctx = await browser.newContext(opc);
+    var p = await ctx.newPage();
+    p.on('pageerror', function (e) { erros.push(e.message); });
+    p.on('console', function (m) { if (m.type() === 'error') erros.push(m.text()); });
+    await p.clock.install({ time: AGORA });
+    await p.addInitScript(function (txt) { if (!sessionStorage.getItem('semeado')) { localStorage.setItem('meuPlanoUFU.v1', txt); sessionStorage.setItem('semeado', '1'); } }, JSON.stringify(estadoLegado()));
+    await p.goto(url + '#/hoje'); await p.waitForTimeout(300);
+    return { ctx: ctx, p: p };
+  }
+  var ir = function (p, t) { return p.evaluate(function (t) { document.querySelectorAll('.fundo-modal').forEach(function (m) { m.remove(); }); location.hash = '#/' + t; }, t).then(function () { return p.waitForTimeout(200); }); };
+
+  /* ------------------------------ computador ------------------------------ */
+  var a = await abrir({ viewport: { width: 1366, height: 860 } }), p = a.p;
+  // Hoje: uma atividade em foco, a que já passou marcada, botão forte só no foco
+  var hoje = await p.evaluate(function () {
+    var foco = document.querySelectorAll('.item.foco'), passou = document.querySelectorAll('.item.passou');
+    var pri = Array.prototype.filter.call(document.querySelectorAll('.item .acoes .bt.pri'), function (b) { return !b.closest('.item.foco'); }).length;
+    return { foco: foco.length, focoId: foco[0] && foco[0].id, focoTit: foco[0] && foco[0].querySelector('.tt') && foco[0].querySelector('.tt').textContent, rotulo: foco[0] && (foco[0].querySelector('.rotulo-foco') || {}).textContent, passou: passou.length, passouTag: document.querySelectorAll('.item.passou .passou-tag').length, priFora: pri };
+  });
+  if (hoje.foco !== 1) erros.push('atividades em foco no Hoje: ' + hoje.foco);
+  if (!/^Agora/.test(hoje.rotulo || '')) erros.push('o foco das 14:20 não diz "Agora": ' + hoje.rotulo);
+  if (hoje.passou < 1 || hoje.passouTag !== hoje.passou) erros.push('atividades que passaram do horário: ' + JSON.stringify(hoje));
+  if (hoje.priFora) erros.push('botão de destaque fora da atividade em foco: ' + hoje.priFora);
+  // Início: o mesmo foco no cartão "Agora"
+  await ir(p, 'inicio');
+  var tit = await p.evaluate(function () { var d = document.querySelector('.agora-destaque .tt'); return d && d.textContent; });
+  if (!tit || tit !== hoje.focoTit) erros.push('o cartão "Agora" do Início não é a atividade em foco: ' + tit + ' x ' + hoje.focoTit);
+  if (!/passou do horário|passaram do horário/.test(await p.textContent('#principal'))) erros.push('o Início não avisa o que passou do horário');
+  // Registrar: três campos e Enter
+  await p.click('.lateral .bt-registrar'); await p.waitForSelector('#rTot');
+  if (await p.evaluate(function () { return document.activeElement && document.activeElement.id; }) !== 'rTot') erros.push('o cursor não foi para Questões');
+  await p.fill('#rTot', '10'); await p.fill('#rAc', '11'); await p.press('#rAc', 'Enter'); await p.waitForTimeout(150);
+  if (!(await p.$('.modal'))) erros.push('aceitou mais acertos do que questões');
+  await p.selectOption('#rDisc', 'fis'); await p.fill('#rAc', '7'); await p.press('#rAc', 'Enter'); await p.waitForTimeout(200);
+  if (await p.$('.modal #rTot')) erros.push('o registro não fechou a janela');
+  var q = await p.evaluate(function () { return App.st.questoes.map(function (x) { return [x.disc, x.total, x.acertos, x.origem, x.data]; }); });
+  if (q.length !== 1 || q[0][0] !== 'fis' || q[0][1] !== 10 || q[0][2] !== 7 || q[0][3] !== 'rapido' || q[0][4] !== '2026-12-01') erros.push('questões registradas: ' + JSON.stringify(q));
+  if (!/7 de 10 registradas/.test(await p.textContent('#toasts'))) erros.push('sem o aviso do registro');
+  // o atalho "Anotar um erro" troca de janela
+  await p.click('.lateral .bt-registrar'); await p.click('.modal [data-acao="reg-erro"]'); await p.waitForTimeout(150);
+  if (!(await p.$('#ePerg')) || (await p.$('#rTot'))) erros.push('"Anotar um erro" não abriu o caderno no lugar do registro');
+  // Conteúdos: um cartão por matéria; o cartão abre a lista
+  await ir(p, 'conteudos');
+  var c = await p.evaluate(function () { return { cartoes: document.querySelectorAll('.materia-cartao').length, linhas: document.querySelectorAll('tr.linha').length, obj: App.P.OBJETIVAS.length }; });
+  if (c.cartoes !== c.obj || c.linhas) erros.push('resumo de Conteúdos: ' + JSON.stringify(c));
+  await p.click('.materia-cartao[data-v="bio"]'); await p.waitForTimeout(150);
+  var lb = await p.$$eval('tr.linha', function (ls) { return ls.length; });
+  if (!lb) erros.push('o cartão de Biologia não abriu a lista');
+  // a busca, mesmo em "Todas", mostra a lista
+  await p.click('.chip[data-v="todas"]'); await p.waitForTimeout(150); await p.fill('#fBusca', 'célula'); await p.waitForTimeout(400);
+  if (!(await p.$$eval('tr.linha', function (ls) { return ls.length; }))) erros.push('a busca em "Todas" não mostrou a lista');
+  // Semana: o bloco de outro dia abre esse dia, na atividade
+  await ir(p, 'semana');
+  var bl = await p.evaluate(function () { var b = Array.prototype.filter.call(document.querySelectorAll('a.bl'), function (x) { return x.getAttribute('data-d') === '2026-12-03'; })[0]; return b && { d: b.getAttribute('data-d'), id: b.getAttribute('data-id') }; });
+  if (!bl) erros.push('a semana não tem blocos clicáveis na quinta');
+  else {
+    await p.click('a.bl[data-d="2026-12-03"][data-id="' + bl.id + '"]'); await p.waitForTimeout(300);
+    var r = await p.evaluate(function (id) { var it = document.getElementById('it-' + id); return { hash: location.hash, piscar: !!(it && it.classList.contains('piscar')), dia: App.ui.hojeData }; }, bl.id);
+    if (r.hash !== '#/hoje' || r.dia !== '2026-12-03' || !r.piscar) erros.push('o bloco da semana não abriu o dia: ' + JSON.stringify(r));
+  }
+  await a.ctx.close();
+
+  /* -------------------------------- celular ------------------------------- */
+  var b = await abrir({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); p = b.p;
+  var barra = await p.evaluate(function () {
+    var vis = function (el) { return !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0; };
+    return { barra: vis(document.querySelector('.barra-baixo')), itens: document.querySelectorAll('.barra-baixo > a, .barra-baixo > button').length, nav: vis(document.querySelector('.lateral .nav')), ativo: (document.querySelector('.barra-baixo a.ativo') || {}).getAttribute ? document.querySelector('.barra-baixo a.ativo').getAttribute('data-v') : null };
+  });
+  if (!barra.barra || barra.itens !== 5 || barra.nav) erros.push('barra do celular: ' + JSON.stringify(barra));
+  if (barra.ativo !== 'hoje') erros.push('a barra não marca a tela Hoje: ' + barra.ativo);
+  await p.click('.barra-baixo [data-acao="menu-mais"]'); await p.waitForSelector('.menu-mais');
+  var n = await p.$$eval('.menu-mais a[data-v]', function (ls) { return ls.length; });
+  if (n !== 11) erros.push('"Mais" mostra ' + n + ' telas');
+  await p.click('.menu-mais a[data-v="obras"]'); await p.waitForTimeout(250);
+  if (await p.$('.menu-mais')) erros.push('"Mais" não fechou ao escolher a tela');
+  if (await p.evaluate(function () { return location.hash; }) !== '#/obras') erros.push('"Mais" não levou a Obras');
+  await p.click('.barra-baixo [data-acao="registrar"]'); await p.waitForSelector('#rTot');
+  await p.evaluate(function () { document.querySelectorAll('.fundo-modal').forEach(function (m) { m.remove(); }); });
+  // nenhuma tela rola para o lado no celular
+  for (var t of TELAS) {
+    await ir(p, t);
+    var larg = await p.evaluate(function () { return document.documentElement.scrollWidth - window.innerWidth; });
+    if (larg > 0) erros.push(t + ' rola para o lado no celular (' + larg + 'px)');
+  }
+  await b.ctx.close();
+  return erros;
+}
+
 function servidorLocal() {
   var http = require('http');
   var tipos = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon', '.png': 'image/png' };
@@ -401,6 +497,9 @@ async function backupAutomatico(browser) {
   var e6 = await backupAutomatico(browser);
   console.log('backup automático: ' + (e6.length ? 'ERROS\n  ' + e6.join('\n  ') : 'ok'));
   falhas += e6.length;
+  var e7 = await navegacaoERegistro(browser);
+  console.log('interface (agora, registrar, conteúdos, semana, celular): ' + (e7.length ? 'ERROS\n  ' + e7.join('\n  ') : 'ok'));
+  falhas += e7.length;
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
   console.log('TODAS AS TELAS OK');
