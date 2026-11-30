@@ -47,6 +47,7 @@
     autoProxima: false,
     som: true,
     volume: 0.6,
+    cartoesNovosDia: 15,   // cartões novos que entram na revisão por dia
     tema: 'auto',          // auto, claro, escuro ou flor
     fundo: 'nenhum',       // cena atrás do conteúdo
     fundoEstilo: 'pixel',  // pixel ou ascii
@@ -117,6 +118,7 @@
       provas: [],            // provas anteriores feitas (tentativas)
       provasExtras: [],      // provas que a pessoa acrescentou
       erros: [],             // caderno de erros
+      cartoes: [],           // cartões de memória (frente e verso)
       redacoes: [],
       pendencias: [],
       obras: {},
@@ -1311,6 +1313,52 @@
       .sort(function (a, b) { return a.prox < b.prox ? -1 : a.prox > b.prox ? 1 : (a.criado < b.criado ? -1 : 1); });
   }
 
+  /* -------------------------- cartões de memória -------------------- */
+  /* Frente e verso, com revisão espaçada. O cartão novo entra na revisão
+     no dia em que é criado (até o limite de novos por dia). Na revisão:
+     Errei volta amanhã (e o conteúdo entra na revisão do planejador, como
+     no caderno de erros); Difícil cresce devagar; Fácil cresce rápido.
+     O intervalo não passa de 60 dias. */
+  var CARTAO_MAX_DIAS = 60;
+  function novoCartao(st, c, d) {
+    c.id = c.id || ('k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+    c.criado = c.criado || d;
+    c.intervalo = 0; c.prox = c.criado; c.hist = []; c.novo = true;
+    st.cartoes.push(c);
+    return c;
+  }
+  function proximoIntervalo(c, r) {
+    var iv = c.novo ? 0 : (c.intervalo || 1);
+    if (r === 'errei') return 1;
+    if (r === 'dificil') return Math.min(CARTAO_MAX_DIAS, c.novo ? 1 : Math.max(iv + 1, Math.round(iv * 1.3)));
+    return Math.min(CARTAO_MAX_DIAS, c.novo ? 3 : Math.max(iv + 2, Math.round(iv * 2.5)));
+  }
+  function revisarCartao(st, id, r, d) {
+    var c = st.cartoes.filter(function (x) { return x.id === id; })[0];
+    if (!c) return null;
+    var iv = proximoIntervalo(c, r);
+    c.hist.push({ d: d, r: r }); c.novo = false; c.intervalo = iv; c.prox = addDays(d, iv);
+    if (r === 'errei') {
+      var x = c.top && st.topicos[c.top];
+      if (x && x.n >= 2 && (!x.rv || x.rv > addDays(d, 1))) x.rv = addDays(d, 1);
+    }
+    return c;
+  }
+  function novosIntroduzidos(st, d) {
+    return st.cartoes.filter(function (c) { return c.hist.length && c.hist[0].d === d; }).length;
+  }
+  /* os cartões de hoje: os que venceram e, depois, os novos que cabem no limite do dia */
+  function cartoesParaRever(st, d) {
+    var cs = st.cartoes || [];
+    var vencidos = cs.filter(function (c) { return !c.novo && c.prox <= d; })
+      .sort(function (a, b) { return a.prox < b.prox ? -1 : a.prox > b.prox ? 1 : 0; });
+    var limite = st.config.cartoesNovosDia == null ? 15 : st.config.cartoesNovosDia;
+    var vagas = Math.max(0, limite - novosIntroduzidos(st, d));
+    var novos = cs.filter(function (c) { return c.novo && c.prox <= d; })
+      .sort(function (a, b) { return a.criado < b.criado ? -1 : a.criado > b.criado ? 1 : 0; }).slice(0, vagas);
+    return vencidos.concat(novos);
+  }
+
   /* ------------------------------- projeção -------------------------- */
   function projetar(st, ateData) {
     var sim = JSON.parse(JSON.stringify(st));
@@ -1372,7 +1420,7 @@
     obterSemana: obterSemana, montarSemana: montarSemana,
     gerarDia: gerarDia, garantirPlano: garantirPlano, replanejarRestante: replanejarRestante, invalidarFuturo: invalidarFuturo,
     concluirItem: concluirItem, pularItem: pularItem, desfazerItem: desfazerItem, acharItem: acharItem,
-    registrarQuestoes: registrarQuestoes, anotarErro: anotarErro, revisarErro: revisarErro, errosParaRever: errosParaRever, INTERVALOS_ERRO: INTERVALOS_ERRO, registrarEstudo: registrarEstudo, registrarRevisao: registrarRevisao, mudarNivel: mudarNivel,
+    registrarQuestoes: registrarQuestoes, anotarErro: anotarErro, revisarErro: revisarErro, errosParaRever: errosParaRever, INTERVALOS_ERRO: INTERVALOS_ERRO, novoCartao: novoCartao, revisarCartao: revisarCartao, cartoesParaRever: cartoesParaRever, proximoIntervalo: proximoIntervalo, registrarEstudo: registrarEstudo, registrarRevisao: registrarRevisao, mudarNivel: mudarNivel,
     revisoesVencidas: revisoesVencidas, gruposRevisao: gruposRevisao, faculdadeAtiva: faculdadeAtiva, ehFolga: ehFolga, diagnosticoPendente: diagnosticoPendente, projetar: projetar, capacidade: capacidade, registrarDiario: registrarDiario,
     planejarManha: planejarManha, rotuloTipo: rotuloTipo, horasPadrao: horasPadrao, obraAtual: obraAtual, PASSOS: PASSOS
   };

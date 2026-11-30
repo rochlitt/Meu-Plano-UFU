@@ -54,7 +54,7 @@
       html: '<div class="campo"><label for="rDisc">Matéria</label><select id="rDisc">' + App.opcoesDisc(disc) + '</select></div>' +
         '<div class="linha-campos"><div class="campo"><label for="rTot">Questões</label><input type="number" id="rTot" min="1" inputmode="numeric"></div><div class="campo"><label for="rAc">Acertos</label><input type="number" id="rAc" min="0" inputmode="numeric"></div></div>' +
         '<details class="mais-detalhes"><summary>Conteúdo (opcional)</summary><div class="campo"><label for="rTop" class="sr">Conteúdo</label><select id="rTop">' + opcoesConteudo(disc) + '</select></div></details>' +
-        '<div class="outros-registros"><span class="pequeno muted">Outro registro:</span> <button type="button" class="bt p sutil" data-acao="reg-erro">' + I.erros + ' Anotar um erro</button> <button type="button" class="bt p sutil" data-acao="reg-tempo">Somar tempo de estudo</button></div>',
+        '<div class="outros-registros"><span class="pequeno muted">Outro registro:</span> <button type="button" class="bt p sutil" data-acao="reg-erro">' + I.erros + ' Anotar um erro</button> <button type="button" class="bt p sutil" data-acao="reg-tempo">Somar tempo de estudo</button> <button type="button" class="bt p sutil" data-acao="reg-cartao">' + I.cartoes + ' Criar cartão</button></div>',
       botoes: [{ rot: 'Cancelar' }, { rot: 'Registrar', pri: true, acao: function (c) {
         var tot = Math.round(+c.querySelector('#rTot').value), ac = Math.round(+c.querySelector('#rAc').value) || 0;
         if (!tot || tot < 1) { App.toast('Informe quantas questões você resolveu.'); return false; }
@@ -68,11 +68,12 @@
         c.querySelector('#rDisc').addEventListener('change', function (e) { c.querySelector('#rTop').innerHTML = opcoesConteudo(e.target.value); });
         // Enter no último campo registra
         c.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); c.parentNode.querySelector('.rodape .pri').click(); } });
-        c.addEventListener('click', function (e) { if (e.target.closest('[data-acao="reg-erro"], [data-acao="reg-tempo"]')) fechar(); });
+        c.addEventListener('click', function (e) { if (e.target.closest('[data-acao="reg-erro"], [data-acao="reg-tempo"], [data-acao="reg-cartao"]')) fechar(); });
         setTimeout(function () { var t = c.querySelector('#rTot'); if (t) t.focus(); }, 0);
       }
     });
   };
   A['reg-erro'] = function () { A['erro-novo'](); };
   A['reg-tempo'] = function () { A['tempo-manual'](); };
+  A['reg-cartao'] = function () { A['cartao-novo'](); };
 })();

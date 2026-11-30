@@ -10,14 +10,16 @@
    numa pasta e confere as cópias, a permissão pedida de novo e as falhas.
    Por fim, com o relógio numa terça às 14:20: a atividade de agora em
    destaque, o registro rápido, Conteúdos por matéria, o bloco da semana
-   que abre o dia e a barra do celular, sem rolagem para o lado. */
+   que abre o dia e a barra do celular, sem rolagem para o lado. E os
+   cartões de memória: criar, importar do Anki, limite de novos por dia,
+   revisão pelo teclado, revisão junto com o caderno e "Virar cartão". */
 'use strict';
 var path = require('path'), fs = require('fs');
 var chromium = require('playwright').chromium;
 var raiz = path.join(__dirname, '..');
 var url = 'file://' + path.join(raiz, 'index.html');
 var capturas = process.argv[2] || null;
-var TELAS = ['inicio', 'hoje', 'semana', 'conteudos', 'desempenho', 'provas', 'erros', 'faculdade', 'obras', 'estrategia', 'ajustes'];
+var TELAS = ['inicio', 'hoje', 'semana', 'conteudos', 'desempenho', 'provas', 'erros', 'cartoes', 'faculdade', 'obras', 'estrategia', 'ajustes'];
 
 function estadoLegado() {
   // como um backup da versão 1.1: sem edição, sem curso
@@ -346,7 +348,7 @@ async function navegacaoERegistro(browser) {
   if (barra.ativo !== 'hoje') erros.push('a barra não marca a tela Hoje: ' + barra.ativo);
   await p.click('.barra-baixo [data-acao="menu-mais"]'); await p.waitForSelector('.menu-mais');
   var n = await p.$$eval('.menu-mais a[data-v]', function (ls) { return ls.length; });
-  if (n !== 11) erros.push('"Mais" mostra ' + n + ' telas');
+  if (n !== 12) erros.push('"Mais" mostra ' + n + ' telas');
   await p.click('.menu-mais a[data-v="obras"]'); await p.waitForTimeout(250);
   if (await p.$('.menu-mais')) erros.push('"Mais" não fechou ao escolher a tela');
   if (await p.evaluate(function () { return location.hash; }) !== '#/obras') erros.push('"Mais" não levou a Obras');
@@ -359,6 +361,91 @@ async function navegacaoERegistro(browser) {
     if (larg > 0) erros.push(t + ' rola para o lado no celular (' + larg + 'px)');
   }
   await b.ctx.close();
+  return erros;
+}
+
+// cartões de memória: criar, importar do Anki, limite de novos, revisão pelo teclado, revisão junto com o caderno e "Virar cartão"
+async function cartoesDeMemoria(browser) {
+  var erros = [];
+  var ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  var p = await ctx.newPage();
+  p.on('pageerror', function (e) { erros.push(e.message); });
+  p.on('console', function (m) { if (m.type() === 'error') erros.push(m.text()); });
+  await p.clock.install({ time: new Date('2026-12-01T10:00:00') });
+  await p.addInitScript(function (txt) { if (!sessionStorage.getItem('semeado')) { localStorage.setItem('meuPlanoUFU.v1', txt); sessionStorage.setItem('semeado', '1'); } }, JSON.stringify(estadoLegado()));
+  await p.goto(url + '#/cartoes'); await p.waitForTimeout(300);
+  var hoje = await p.evaluate(function () { return App.P.hoje(); });
+  if (!/Ainda não há cartões/.test(await p.textContent('#principal'))) erros.push('tela vazia sem a explicação');
+  // criar dois, um atrás do outro; sem verso não salva
+  await p.click('#principal [data-acao="cartao-novo"]'); await p.waitForSelector('#kFrente');
+  await p.selectOption('#kDisc', 'fis');
+  await p.fill('#kFrente', 'Fórmula da velocidade média'); await p.fill('#kVerso', 'v = Δs / Δt');
+  await p.click('.modal .rodape button:has-text("Salvar e criar outro")'); await p.waitForTimeout(150);
+  if (await p.inputValue('#kFrente') !== '') erros.push('o formulário não limpou para o próximo cartão');
+  await p.fill('#kFrente', 'Sem verso'); await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(150);
+  if (!(await p.$('.modal #kFrente'))) erros.push('salvou um cartão sem verso');
+  await p.fill('#kFrente', 'Segunda lei de Newton'); await p.fill('#kVerso', 'F = m · a');
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(200);
+  var k = await p.evaluate(function () { return App.st.cartoes.map(function (c) { return [c.disc, c.frente, c.novo, c.prox]; }); });
+  if (k.length !== 2 || k[0][0] !== 'fis' || k[1][0] !== 'fis' || !k[0][2] || k[0][3] !== hoje) erros.push('cartões criados: ' + JSON.stringify(k));
+  // importar do Anki: cabeçalhos, coluna do tipo de nota, HTML, aspas e linha repetida
+  await p.click('#principal [data-acao="cartao-importar"]'); await p.waitForSelector('#ankTxt');
+  await p.fill('#ankTxt', '#separator:tab\n#html:true\n#notetype column:1\nBásico\tCapital da França\tParis<br>(França)\nBásico\t"Frase; com\taspas"\tok &amp; certo\nBásico\tCapital da França\tParis<br>(França)\nBásico\tSem verso\t\n');
+  await p.waitForTimeout(100);
+  if (!/2 cartões encontrados/.test(await p.textContent('#ankPrevia'))) erros.push('prévia do Anki: ' + await p.textContent('#ankPrevia'));
+  await p.selectOption('#ankDisc', 'his'); await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(200);
+  var imp = await p.evaluate(function () { return App.st.cartoes.filter(function (c) { return c.origem && c.origem.anki; }).map(function (c) { return [c.disc, c.frente, c.verso]; }); });
+  if (imp.length !== 2 || imp[0][0] !== 'his' || imp[0][2] !== 'Paris\n(França)' || imp[1][1] !== 'Frase; com\taspas' || imp[1][2] !== 'ok & certo') erros.push('importados: ' + JSON.stringify(imp));
+  // limite de novos por dia
+  await p.evaluate(function () { for (var i = 0; i < 10; i++) App.P.novoCartao(App.st, { disc: 'qui', frente: 'q' + i, verso: 'r' + i }, App.P.hoje()); App.salvar(true); App.render(); });
+  await p.selectOption('#cartLimite', '5'); await p.waitForTimeout(200);
+  if (await p.textContent('.numero-grande') !== '5') erros.push('com limite 5, a revisão de hoje tem ' + await p.textContent('.numero-grande'));
+  // revisão: espaço mostra, 3 é Fácil; Errei repete no fim sem contar duas vezes
+  await p.click('#principal [data-acao="revisar-cartoes"]'); await p.waitForSelector('.cart-frente');
+  if (await p.isVisible('#cartVerso')) erros.push('o verso apareceu antes de virar');
+  await p.keyboard.press(' '); await p.waitForTimeout(80);
+  if (!(await p.isVisible('#cartVerso'))) erros.push('espaço não mostrou a resposta');
+  if (!/em 3 dias/.test(await p.textContent('#cartBotoes'))) erros.push('o botão Fácil não diz quando volta: ' + await p.textContent('#cartBotoes'));
+  await p.keyboard.press('3'); await p.waitForTimeout(80);
+  var errado = await p.evaluate(function () { return App.st.cartoes.filter(function (c) { return c.frente === document.querySelector('.cart-frente').textContent; })[0].id; });
+  await p.click('#cartBotoes [data-r="ver"]'); await p.click('#cartBotoes [data-r="errei"]'); await p.waitForTimeout(80);
+  for (var i = 0; i < 4; i++) { await p.keyboard.press(' '); await p.waitForTimeout(60); await p.keyboard.press('3'); await p.waitForTimeout(60); }
+  var fim = await p.textContent('#cartRev');
+  if (!/de novo, para fixar/.test(fim) && !/revisou 5 cartões/.test(fim)) erros.push('a revisão não terminou: ' + fim.slice(0, 120));
+  if (/de novo, para fixar/.test(fim)) { await p.keyboard.press(' '); await p.waitForTimeout(60); await p.keyboard.press('3'); await p.waitForTimeout(100); fim = await p.textContent('#cartRev'); }
+  if (!/revisou 5 cartões/.test(fim) || !/Errei: 1/.test(fim)) erros.push('resumo da revisão: ' + fim.slice(0, 160));
+  var rev = await p.evaluate(function (id) {
+    var cs = App.st.cartoes.filter(function (c) { return !c.novo; });
+    var e = cs.filter(function (c) { return c.id === id; })[0];
+    return { n: cs.length, hist: cs.map(function (c) { return c.hist.length; }).join(''), errei: e && e.prox, outros: cs.filter(function (c) { return c.id !== id; }).map(function (c) { return c.prox; }) };
+  }, errado);
+  if (rev.n !== 5 || rev.hist !== '11111' || rev.errei !== '2026-12-02' || rev.outros.some(function (d) { return d !== '2026-12-04'; })) erros.push('agenda depois da revisão: ' + JSON.stringify(rev));
+  await p.click('.modal .rodape button:has-text("Fechar")');
+  // revisão do dia junto com o caderno: o aviso soma os dois e um leva ao outro
+  await p.evaluate(function () {
+    var s = App.st, e = App.P.anotarErro(s, { disc: 'mat', pergunta: 'Área do triângulo', licao: 'base · altura / 2' }, '2026-11-30');
+    var k0 = s.cartoes.filter(function (c) { return !c.novo; })[0]; k0.prox = '2026-12-01';
+    App.salvar(true); location.hash = '#/inicio';
+  });
+  await p.waitForTimeout(250);
+  var tx = await p.textContent('#principal');
+  if (!/1 erro do caderno e 1 cartão para revisar hoje/.test(tx)) erros.push('aviso do dia no Início: ' + (tx.match(/[^.]*para (revisar|refazer) hoje[^.]*/) || ['nenhum'])[0]);
+  await p.click('#principal [data-acao="revisar-hoje"]'); await p.waitForSelector('#revCorpo');
+  await p.click('#revCorpo [data-r="ver"]'); await p.click('#revCorpo [data-r="acertei"]'); await p.waitForTimeout(100);
+  await p.click('#revCorpo [data-r="cartoes"]'); await p.waitForTimeout(150);
+  if (!(await p.$('#cartRev .cart-frente')) || (await p.$$('.fundo-modal')).length !== 1) erros.push('o fim do caderno não levou aos cartões');
+  await p.evaluate(function () { document.querySelectorAll('.fundo-modal').forEach(function (m) { m.parentNode.removeChild(m); }); });
+  // do caderno de erros para um cartão
+  await p.evaluate(function () { location.hash = '#/erros'; App.ui.errFiltro = 'todos'; App.render(); }); await p.waitForTimeout(200);
+  await p.click('[data-acao="cartao-de-erro"]'); await p.waitForSelector('#kFrente');
+  if (await p.inputValue('#kFrente') !== 'Área do triângulo' || await p.inputValue('#kVerso') !== 'base · altura / 2' || await p.inputValue('#kDisc') !== 'mat') erros.push('o cartão não veio da anotação');
+  await p.click('.modal .rodape .bt.pri'); await p.waitForTimeout(200);
+  if (!/tem cartão/.test(await p.textContent('#principal')) || await p.$('[data-acao="cartao-de-erro"]')) erros.push('a anotação não mostra que já virou cartão');
+  if (!(await p.evaluate(function () { return App.st.cartoes.some(function (c) { return c.origem && c.origem.erro; }); }))) erros.push('o cartão não guarda de qual erro veio');
+  // o Registrar também cria cartão
+  await p.click('.lateral .bt-registrar'); await p.click('.modal [data-acao="reg-cartao"]'); await p.waitForTimeout(150);
+  if (!(await p.$('#kFrente')) || (await p.$('#rTot'))) erros.push('"Criar cartão" do Registrar não abriu o cartão');
+  await ctx.close();
   return erros;
 }
 
@@ -500,6 +587,9 @@ async function backupAutomatico(browser) {
   var e7 = await navegacaoERegistro(browser);
   console.log('interface (agora, registrar, conteúdos, semana, celular): ' + (e7.length ? 'ERROS\n  ' + e7.join('\n  ') : 'ok'));
   falhas += e7.length;
+  var e8 = await cartoesDeMemoria(browser);
+  console.log('cartões de memória: ' + (e8.length ? 'ERROS\n  ' + e8.join('\n  ') : 'ok'));
+  falhas += e8.length;
   await browser.close();
   if (falhas) { console.log('FALHOU'); process.exit(1); }
   console.log('TODAS AS TELAS OK');

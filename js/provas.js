@@ -361,7 +361,7 @@
       (origemTexto(e) ? '<div class="pequeno muted">' + esc(origemTexto(e)) + '</div>' : '') +
       (e.pergunta ? '<p class="erro-perg">' + esc(e.pergunta) + '</p>' : '') +
       (e.licao ? '<details class="erro-licao"><summary>Ver como resolver</summary><p>' + esc(e.licao) + '</p></details>' : '') +
-      '<div class="erro-pe"><span class="pequeno">' + quando + '</span>' + bolinhas(e) + '<span class="acoes-prova"><button class="bt p" data-acao="erro-editar" data-id="' + e.id + '">Editar</button><button class="bt p sutil" data-acao="erro-excluir" data-id="' + e.id + '">Excluir</button></span></div></article>';
+      '<div class="erro-pe"><span class="pequeno">' + quando + '</span>' + bolinhas(e) + '<span class="acoes-prova">' + (App.botaoVirarCartao ? App.botaoVirarCartao(e) : '') + '<button class="bt p" data-acao="erro-editar" data-id="' + e.id + '">Editar</button><button class="bt p sutil" data-acao="erro-excluir" data-id="' + e.id + '">Excluir</button></span></div></article>';
   }
   A['erro-novo'] = function () { abrirAnotar({}); };
   A['erro-editar'] = function (el) { abrirAnotar({ id: el.getAttribute('data-id') }); };
@@ -383,7 +383,8 @@
         var corpo = c.querySelector('#revCorpo');
         function mostrar() {
           if (i >= fila.length) {
-            corpo.innerHTML = '<div class="vazio">' + I.estrela + '<p><b>Pronto!</b> Você refez ' + feitos + (feitos === 1 ? ' erro' : ' erros') + ' e acertou ' + acertos + '.</p>' + (feitos - acertos ? '<p class="pequeno">Os que errou voltam amanhã, e o conteúdo deles entra na revisão.</p>' : '') + '</div>';
+            corpo.innerHTML = '<div class="vazio">' + I.estrela + '<p><b>Pronto!</b> Você refez ' + feitos + (feitos === 1 ? ' erro' : ' erros') + ' e acertou ' + acertos + '.</p>' + (feitos - acertos ? '<p class="pequeno">Os que errou voltam amanhã, e o conteúdo deles entra na revisão.</p>' : '') +
+              (P.cartoesParaRever && P.cartoesParaRever(st(), P.hoje()).length ? '<p><button class="bt pri" data-r="cartoes">Revisar ' + P.cartoesParaRever(st(), P.hoje()).length + ' cartões de memória</button></p>' : '') + '</div>';
             App.salvar(true); App.render();
             return;
           }
@@ -402,6 +403,7 @@
         corpo.addEventListener('click', function (ev) {
           var b = ev.target.closest('[data-r]'); if (!b) return;
           var r = b.getAttribute('data-r');
+          if (r === 'cartoes') { var m = c.closest('.fundo-modal'); if (m) m.parentNode.removeChild(m); A['revisar-cartoes'](); return; }
           if (r === 'ver') {
             corpo.querySelector('#revResp').hidden = false;
             corpo.querySelector('#revBotoes').innerHTML = '<button class="bt" data-r="errei">Errei de novo</button><button class="bt pri" data-r="acertei">Acertei</button>';
@@ -422,6 +424,8 @@
   App.avisoCaderno = function () {
     var h = '', t = emAndamento();
     if (t) h += '<div class="aviso rosa"><span><b>Prova em andamento:</b> ' + esc(t.nome) + '.</span><a class="bt p" href="#/provas">Ver o tempo</a></div>';
+    var junto = App.avisoRevisaoDoDia ? App.avisoRevisaoDoDia() : null;
+    if (junto) return h + junto;
     var n = P.errosParaRever(st(), P.hoje()).length;
     if (n) h += '<div class="aviso rosa"><span>' + n + (n === 1 ? ' erro do caderno para refazer hoje.' : ' erros do caderno para refazer hoje.') + ' Leva poucos minutos.</span><button class="bt p" data-acao="revisar-erros">Refazer agora</button></div>';
     return h;

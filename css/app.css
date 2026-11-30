@@ -704,3 +704,25 @@ fieldset.motivos .check { margin: 0 12px 0 0; }
 .item.piscar { animation: piscarItem 1.6s ease; }
 @keyframes piscarItem { 0%, 40% { box-shadow: inset 0 0 0 2px var(--rosa-500); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 .materia-cartao .topo > .pequeno { white-space: nowrap; }
+
+/* ---------------- cartões de memória ---------------- */
+.campo-limite { margin-top: 16px; }
+.campo-limite select { width: auto; min-width: 90px; }
+.campo-limite p { margin: 4px 0 0; }
+.cart-rev { min-width: min(520px, 76vw); }
+.cart-frente { font-size: 19px; font-weight: 700; line-height: 1.4; white-space: pre-wrap; margin: 14px 0; }
+.cart-verso { white-space: pre-wrap; font-size: 16.5px; line-height: 1.5; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--raio); background: var(--rosa-50); border: 1px solid var(--linha); }
+.cart-botoes .bt { flex-direction: column; gap: 0; line-height: 1.2; min-width: 96px; }
+.cart-botoes .quando { display: block; font-size: 11.5px; font-weight: 600; }
+.cart-teclas { margin-top: 12px; }
+.ank-lista { margin: 6px 0 0; padding-left: 18px; }
+.ank-lista li { margin: 2px 0; overflow-wrap: anywhere; }
+@media (max-width: 820px) { .cart-teclas { display: none; } }
+.filtros-cartoes input[type=search] { width: 230px; }
+@media (max-width: 560px) { .filtros-cartoes input[type=search] { width: 100%; } }
+/* menu com 12 telas: um pouco mais justo em janelas de até 900px de altura, para não precisar rolar */
+@media (min-width: 821px) and (max-height: 900px) {
+  .nav a, .bt-registrar { padding-top: 7px; padding-bottom: 7px; }
+  .nav-grupo + .nav-grupo { margin-top: 4px; }
+  .nav-titulo { padding-top: 4px; }
+}

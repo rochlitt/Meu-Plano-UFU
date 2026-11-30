@@ -4,7 +4,7 @@ Lista do que falta fazer no Meu Plano UFU. Ao terminar um item, risque-o (`~~ass
 
 ## Próximas melhorias (sugeridas em 27/11/2026)
 
-1. **Flashcards para fórmulas e datas.** Cartões curtos (frente e verso) por matéria, com a mesma revisão espaçada do caderno de erros. Bons para fórmulas de Física, Química e Matemática, datas de História e conceitos de Filosofia e Sociologia.
+1. ~~**Flashcards para fórmulas e datas.**~~ Feito em 30/11/2026 (`js/cartoes.js`, tela Cartões de memória): criar à mão, virar cartão a partir do caderno de erros, importar do Anki, revisão espaçada (Errei, Difícil, Fácil) com limite de novos por dia e revisão do dia junto com o caderno. A ver com o uso: se o limite de 15 novos e os intervalos estão bons.
 2. **Correção da redação pelos critérios da UFU.** Uma ficha com os critérios do edital para a própria pessoa (ou quem corrigir) dar a nota de cada item. Mostrar a evolução por critério, não só a nota final.
 3. **Balanço semanal.** Um resumo da semana: horas estudadas, questões e acertos por matéria, erros anotados e resolvidos, provas feitas, comparado com a semana anterior. Pode aparecer no Início toda segunda-feira.
 

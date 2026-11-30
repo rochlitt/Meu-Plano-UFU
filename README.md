@@ -12,6 +12,7 @@ Painel de estudos para o **Vestibular** e a **Transferência Facultativa** da UF
 - **Desempenho.** Questões e acertos por matéria, simulados, redações e tempo de estudo, com gráficos.
 - **Provas anteriores.** Lista das provas da UFU para treinar, com onde baixar o caderno e o gabarito. O app conta o tempo real da prova e avisa no fim; na correção, você informa os acertos de cada matéria. O resultado entra nos simulados e ajusta o plano.
 - **Caderno de erros.** Cada questão errada vira uma anotação (o que pedia, por que errou, como resolver) que volta para você refazer depois de 1, 3, 7 e 21 dias. Você tenta antes de ver a anotação; errou de novo, ela volta no dia seguinte e o conteúdo entra na revisão do planejador.
+- **Cartões de memória.** Frente e verso para o que se decora: fórmulas, datas, conceitos. Uma anotação do caderno de erros vira cartão com um clique, e dá para importar do Anki. A revisão é espaçada (Errei volta amanhã; Difícil e Fácil espaçam cada vez mais, até 60 dias), com um limite de cartões novos por dia, e acontece junto com o caderno de erros: o Início avisa quantos erros e cartões há para hoje.
 - **Faculdade.** Trabalhos e provas com prazo: as manhãs se organizam sozinhas até a entrega.
 - **Obras literárias** da edição, com metas de leitura, análise e questões.
 - **Vestibular ou transferência.** No primeiro acesso, você escolhe a prova, o curso que quer na UFU e, se estiver cursando, o curso atual. No vestibular, a lista tem os 46 cursos do Quadro de Pesos 2027-2, com o campus. Na transferência, o app confere a afinidade nas tabelas do último edital (Quadro 1 e Anexo II do Edital DIRPS nº 40/2025): diz se você pode concorrer ao curso escolhido e, se não puder, quais cursos aceitam o seu.
@@ -74,6 +75,7 @@ js/telas.js           painel, cronograma de hoje e semana
 js/telas2.js          conteúdos, desempenho, faculdade, obras, estratégia e ajustes
 js/perfil.js          primeiro acesso, prova e curso, afinidade da transferência
 js/provas.js          provas anteriores e caderno de erros
+js/cartoes.js         cartões de memória (flashcards)
 js/backup.js          backup automático numa pasta escolhida
 js/temas.js           temas e fundos animados (canvas)
 js/lateral.js         coluna lateral recolhível
@@ -95,7 +97,7 @@ Simula semanas de uso nas duas edições e confere que os planos são gerados se
 node testes/telas.test.js
 ```
 
-Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII) e faz uma prova anterior inteira: tempo, aviso do fim, correção, erros no caderno e a revisão deles. Liga o backup automático numa pasta e confere as cópias, a permissão pedida de novo e as falhas. Por fim, com o relógio numa terça às 14:20, confere a atividade de agora em destaque, o registro rápido, Conteúdos por matéria, o bloco da semana que abre o dia e a barra do celular, sem rolagem para o lado. Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
+Abre o app num navegador sem janela, passa por todas as telas e pelos dois caminhos do primeiro acesso, mede a coluna lateral quadro a quadro ao recolher e abrir e confere o fundo (parado por padrão, o interruptor de movimento e o estilo ASCII) e faz uma prova anterior inteira: tempo, aviso do fim, correção, erros no caderno e a revisão deles. Liga o backup automático numa pasta e confere as cópias, a permissão pedida de novo e as falhas. Por fim, com o relógio numa terça às 14:20, confere a atividade de agora em destaque, o registro rápido, Conteúdos por matéria, o bloco da semana que abre o dia e a barra do celular, sem rolagem para o lado. E os cartões de memória: criar, importar do Anki, limite de novos por dia, revisão pelo teclado, revisão junto com o caderno e "Virar cartão". Precisa do [Playwright](https://playwright.dev) com o Chromium (`npm install playwright` e `npx playwright install chromium`).
 
 ## Avisos
 

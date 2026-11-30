@@ -683,7 +683,7 @@
   /* O primeiro acesso (App.boasVindas) fica em js/perfil.js. */
 
   /* ============================== ROTEADOR =========================== */
-  var ROTAS = [['inicio', 'Início'], ['hoje', 'Cronograma de hoje'], ['semana', 'Semana e plano'], ['conteudos', 'Conteúdos'], ['desempenho', 'Desempenho'], ['provas', 'Provas anteriores'], ['erros', 'Caderno de erros'], ['faculdade', 'Faculdade'], ['obras', 'Obras'], ['estrategia', 'Estratégia'], ['ajustes', 'Ajustes']];
+  var ROTAS = [['inicio', 'Início'], ['hoje', 'Cronograma de hoje'], ['semana', 'Semana e plano'], ['conteudos', 'Conteúdos'], ['desempenho', 'Desempenho'], ['provas', 'Provas anteriores'], ['erros', 'Caderno de erros'], ['cartoes', 'Cartões de memória'], ['faculdade', 'Faculdade'], ['obras', 'Obras'], ['estrategia', 'Estratégia'], ['ajustes', 'Ajustes']];
   App.render = function () {
     var v = (location.hash || '').replace(/^#\/?/, '') || 'inicio';
     if (!V[v]) v = 'inicio';
@@ -705,7 +705,7 @@
     App.$$('.nav a[data-v="obras"]').forEach(function (a) { a.classList.toggle('oculto', !U.OBRAS.length); });
   };
   /* o menu em grupos curtos: o que se faz todo dia primeiro */
-  var GRUPOS = [['Estudar', ['inicio', 'hoje', 'semana']], ['Treinar', ['conteudos', 'provas', 'erros']], ['Acompanhar', ['desempenho', 'estrategia']], ['Outros', ['faculdade', 'obras', 'ajustes']]];
+  var GRUPOS = [['Estudar', ['inicio', 'hoje', 'semana']], ['Treinar', ['conteudos', 'provas', 'erros', 'cartoes']], ['Acompanhar', ['desempenho', 'estrategia']], ['Outros', ['faculdade', 'obras', 'ajustes']]];
   App.ROTAS = ROTAS; App.GRUPOS_NAV = GRUPOS;
   App.nomeRota = function (v) { return (ROTAS.filter(function (r) { return r[0] === v; })[0] || ['', ''])[1]; };
   App.linkRota = function (v) { var n = App.nomeRota(v); return '<a href="#/' + v + '" data-v="' + v + '" title="' + n + '" aria-label="' + n + '">' + I[v] + '<span>' + n + '</span></a>'; };

@@ -166,6 +166,17 @@ resolver antes de ver a anotação. Acertou as quatro vezes: resolvido.
 Errou: volta no dia seguinte. O Início e o Cronograma de hoje avisam
 quando há erros para refazer.
 
+Cartões de memória: frente e verso para o que se decora (fórmulas, datas,
+conceitos). Crie em "Cartões de memória" ou pelo "+ Registrar"; no
+caderno de erros, "Virar cartão" usa a pergunta e a lição já anotadas.
+Para trazer do Anki: no Anki, Arquivo > Exportar > "Notas em texto
+simples"; no app, "Importar do Anki". Na revisão, pense na resposta,
+mostre o verso (barra de espaço) e responda: Errei (volta amanhã),
+Difícil ou Fácil (voltam cada vez mais tarde, até 60 dias). Pelo teclado,
+1, 2 e 3. Entram até 15 cartões novos por dia (dá para mudar na tela);
+os demais esperam a vez. O aviso do Início junta os erros e os cartões
+do dia: um leva ao outro.
+
 
 A "IA" DO APP
 -------------
@@ -216,6 +227,7 @@ js/telas.js             painel, cronograma de hoje, semana
 js/telas2.js            conteúdos, desempenho, faculdade, obras, estratégia, ajustes
 js/perfil.js            primeiro acesso, prova e curso, afinidade da transferência
 js/provas.js            provas anteriores e caderno de erros
+js/cartoes.js           cartões de memória (flashcards)
 js/backup.js            backup automático numa pasta escolhida
 js/temas.js             temas e fundos animados (canvas)
 js/lateral.js           coluna lateral: recolher e abrir
