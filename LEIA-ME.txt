@@ -9,9 +9,9 @@ próprio computador, no navegador Microsoft Edge (que já vem no Windows).
 
 INSTALAR (uma vez só, 1 minuto)
 -------------------------------
-1. Extraia o arquivo .zip numa pasta definitiva, por exemplo
-   Documentos\MeuPlanoUFU. Não deixe dentro da pasta Downloads, que às
-   vezes é limpa.
+1. Extraia o arquivo .zip numa pasta definitiva: C:\app UFU (ou outra
+   que preferir). Não deixe dentro da pasta Downloads, que às vezes é
+   limpa.
 
 2. Dê dois cliques em "Criar atalho na Area de Trabalho.bat".
    Se aparecer "O Windows protegeu o computador", clique em
@@ -25,11 +25,15 @@ INSTALAR (uma vez só, 1 minuto)
 
 ATUALIZAR PARA UMA VERSÃO NOVA (seus dados continuam)
 ------------------------------------------------------
-1. Por segurança, faça um backup: Ajustes > Salvar backup.
-2. Feche o app.
-3. Extraia o novo .zip POR CIMA da pasta antiga, substituindo os arquivos.
-4. Abra pelo mesmo atalho. Os dados ficam no Edge, não nos arquivos,
-   então nada se perde. Se algo sumir: Ajustes > Restaurar backup.
+Dê dois cliques em "Atualizar.bat", na pasta do app. Ele baixa a versão
+mais nova do GitHub e põe por cima da pasta (precisa de internet; não
+apaga nada da pasta). Se o app estiver aberto, aperte F5 nele depois.
+Os dados ficam no Edge, não nos arquivos, então nada se perde. Por
+segurança, mantenha o backup automático ligado (Ajustes > Seus dados).
+
+Sem internet ou se o Atualizar.bat falhar: feche o app, extraia o novo
+.zip POR CIMA da pasta antiga, substituindo os arquivos, e abra pelo
+mesmo atalho. Se algo sumir: Ajustes > Restaurar backup.
 
 TAMANHO DA INTERFACE
 --------------------
@@ -218,6 +222,7 @@ js/lateral.js           coluna lateral: recolher e abrir
 js/navegacao.js         barra do celular e registro rápido
 img/flor.ico            ícone do atalho
 ferramentas/criar-atalho.ps1   cria os atalhos (Edge em modo app)
+ferramentas/atualizar.ps1      baixa a versão nova (usado pelo Atualizar.bat)
 testes/                 testes do planejador (node) e das telas (Playwright)
 PENDENCIAS.md           o que falta fazer (melhorias e o que conferir)
 LICENSE                 licença do código (MIT), em nome de Lucas Rocha

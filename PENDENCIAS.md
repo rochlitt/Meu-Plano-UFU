@@ -15,7 +15,7 @@ Lista do que falta fazer no Meu Plano UFU. Ao terminar um item, risque-o (`~~ass
 3. **Prazos na agenda.** Botão para mandar os trabalhos e provas da faculdade e a data do vestibular para a agenda do Google ou do Outlook (arquivo `.ics`), para a agenda do celular avisar com o app fechado.
 4. **Atalhos de teclado.** Por exemplo: espaço inicia ou pausa o cronômetro, N anota um erro, números trocam de tela.
 5. **Imprimir o plano da semana** numa folha.
-6. **Atualização automática.** Hoje é preciso baixar o `.zip` e extrair por cima da pasta antiga. Vem junto com o item 2.
+6. **Atualização automática.** Desde 30/11/2026, o `Atualizar.bat` baixa a versão nova do GitHub por cima da pasta (dois cliques). Falta: o app avisar sozinho, ao abrir, que há versão nova. No celular vem junto com o item 2.
 7. ~~**Revisão da interface.**~~ Feita em 28/11/2026: atividade de agora em destaque (Início e Hoje), horário passado sinalizado, prioridade só quando difere do resto do dia, menu em grupos, barra no pé da tela do celular, botão + Registrar, Conteúdos com um cartão por matéria e blocos da Semana que abrem o dia.
 8. **Menores:** busca em todo o app (hoje só em Conteúdos); revisão com leitor de tela; teste automático de salvar e restaurar o backup (conferir se já existe).
 
