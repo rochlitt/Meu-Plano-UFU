@@ -265,7 +265,8 @@ textarea { min-height: 72px; resize: vertical; }
 .flor svg { width: 100%; height: 100%; display: block; }
 .flor .centro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .flor .tempo { font-family: var(--titulo); font-size: clamp(31px, 5.4vh, 46px); line-height: 1; font-variant-numeric: tabular-nums; }
-.flor .modo { font-weight: 800; font-size: 13px; color: var(--rosa-600); margin-top: 6px; }
+.flor .modo { font-weight: 800; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--rosa-600); margin-bottom: 6px; }
+.flor .modo:empty { display: none; }
 .cartao-timer.pausa .flor .modo { color: var(--lilas-500); }
 .petala { transition: fill .6s ease; }
 .timer-sel { display: flex; gap: 8px; margin: 6px 0 12px; }

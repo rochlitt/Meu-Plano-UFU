@@ -443,7 +443,9 @@
     var t = tm(), rest = T.restante(), dur = T.duracao(), frac = 1 - rest / dur;
     var txt = mmss(rest);
     var modo = t.fase === 'pausa' ? 'Pausa' : 'Estudo';
-    var rot = t.estado === 'parado' ? 'Pronto para começar' : (t.estado === 'pausado' ? modo + ' pausado' : modo);
+    // etiqueta acima dos números só com o cronômetro em uso; parado, o botão "Iniciar estudo" já diz tudo
+    var rot = t.estado === 'parado' ? '' : t.estado === 'rodando' ? modo :
+      t.fase === 'pausa' ? 'Pausa parada' : rest >= dur ? 'Próximo ciclo' : 'Estudo pausado';
     var el = App.$('#tTempo'); if (el) el.textContent = txt;
     var em = App.$('#tModo'); if (em) em.textContent = rot;
     var fl = App.$('#tFlor');

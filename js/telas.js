@@ -61,7 +61,7 @@
     }
     return '<div class="cartao cartao-timer" id="cartaoTimer"><h2>Animodoro</h2>' +
       '<p class="pequeno muted" style="margin:2px 0 0">' + c.estudoMin + ' min de estudo, ' + c.pausaMin + ' min de pausa</p>' +
-      '<div class="flor"><div id="tFlor"></div><div class="centro"><div class="tempo" id="tTempo">00:00</div><div class="modo" id="tModo"></div></div></div>' + item +
+      '<div class="flor"><div id="tFlor"></div><div class="centro"><div class="modo" id="tModo"></div><div class="tempo" id="tTempo">00:00</div></div></div>' + item +
       '<div class="timer-sel"><label class="sr" for="tDisc">Disciplina</label><select id="tDisc" data-campo="timer-disc">' + App.opcoesDisc(t.disc, { fac: true, interno: true }) + '</select></div>' +
       '<div class="timer-bts" id="tBotoes" data-e="">' + App.botoesTimer() + '</div>' +
       '<div class="timer-info" id="tInfo"></div></div>';
